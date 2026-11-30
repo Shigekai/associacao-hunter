@@ -1,0 +1,38 @@
+# Diary
+
+Difficulties met while building the app: the problem, the options weighed, the decision. Source material for the assignment report. Newest last; a pending decision is filled in once taken.
+
+## 2026-11-29 — Fights left out of the app
+
+`fights` is in the BD1 model (a ternary relationship: character × character × location), but no screen uses it: the character sheet API dropped fights, and character registration doesn't create them. A fights feature with a real purpose (a character's fight history, head-to-head records) would cost more than the assignment's scope. The table and its 3 seeded rows stay.
+
+## 2026-11-29 — Character registration: what the form creates and what it only selects
+
+A character touches 18 of the 19 tables (all but `affiliation_locations`), and they are not all alike. Allowing every one to be created from the form explodes the scope; allowing none leaves a new character without abilities or items, which a new character usually brings.
+
+| Kind | Tables | Decision |
+|---|---|---|
+| Columns and multi-valued attributes of the character | `characters`, `character_nicknames` | Filled in the form |
+| Links to existing rows | `affiliation_members`, `character_arcs`, `character_nen_categories` | Picked from lists; membership also carries a role and arcs |
+| Owned entities (no owner, no row) | `abilities` → `nen_abilities`, `nen_conditions`, `nen_ability_categories`, `ability_arcs`; `items` → `item_arcs` | Created with the character, nested up to 3 levels. An item can only be conjured by an ability created in the same form |
+| Shared catalogs | `locations`, `affiliations` | Select only. A new one inline needs a sub-form, unique-name conflicts and, for affiliations, `affiliation_locations`. An unknown birthplace (`NULL`) and optional memberships cover the gaps |
+| Canonical lists | `arcs`, `nen_categories`, `nen_affinities` | Select only: fixed by the story, and editing them breaks the Nen hexagon |
+| Out of the app | `fights` | See above |
+
+## 2026-11-29 — Where to store an uploaded portrait
+
+Production has no persistent disk: the frontend runs on Vercel functions and the free Render instance wipes its disk on every deploy, so a file saved by the server is lost. Options: the image in the database, a link to an external image, or an external storage service holding the file while the database holds its URL.
+
+Decision: the image goes in the database, in a 1:1 table (`character_portraits`, `BYTEA`) so searches don't read the bytes, served by its own API route. Up to 2 MB, JPEG, PNG or WebP. It costs a table, an upload dependency, a route and reworking the portrait component; a link would break or be hotlink-blocked, and a storage service adds an account and a second system to keep consistent. In MongoDB it becomes `BinData` in a document (16 MB limit) or GridFS.
+
+## 2026-11-29 — Write access on a public app
+
+Inserting turns the API into a write path to the database for any visitor or bot. CORS is no protection: it only binds browsers, and a script calls the API directly. A full login (users table, password hashing, sessions) is a feature of its own. The difficulty is a minimum that blocks anonymous writes, plus a way for the professor to use it.
+
+Decision: one secret token, only in the backend environment, required as a Bearer token on the insert route. The user types it once on an access page; the Next.js server keeps it in an httpOnly cookie and forwards it to the backend. Page scripts can't read an httpOnly cookie, unlike `localStorage`, and the browser never calls the backend directly anyway. The token goes to the professor in the delivery PDF and is rotated after grading.
+
+## 2026-11-29 — Validation moves above the database
+
+The database guarantees only part of what a valid character is. Some rules can't be a constraint: a membership's joined arc must not come after its left arc (a CHECK can't read `arcs`), and inserting a character spans up to 13 tables, so it needs one transaction. Others were deliberately kept out of the schema: closed value lists (`hatsu_type`, `nen_conditions.type`) would change BD1's constraint count. And some are app rules: at most one main Nen category, an item conjured only by a Nen ability of the same character. Modern stacks push this into the layers above: a schema validating the form for feedback, the same rules again in the API as the source of truth, and the database constraints as the last line. The difficulty is the same rule living in up to three places.
+
+Decision: two zod schemas, one per layer. The form's gives feedback while typing; the API's is the source of truth and answers 400 per field. They differ on purpose: the form holds strings, empty strings and a `File`, the API receives numbers and `null`. A single shared schema would need a shared package, and the repo deploys `frontend/` (Vercel) and `backend/` (Render) as separate roots. The database constraints stay as the last line, with Postgres errors translated to the field they belong to (a duplicate name → 409).
