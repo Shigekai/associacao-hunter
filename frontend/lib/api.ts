@@ -106,9 +106,10 @@ export async function isApiReady() {
   }
 }
 
-async function apiFetch(path: string) {
+async function apiFetch(path: string, init?: RequestInit) {
   await connection();
   return fetch(apiUrl(path), {
+    ...init,
     signal: AbortSignal.timeout(requestTimeoutMs),
   });
 }
@@ -160,4 +161,17 @@ export const getCharacterSheet = cache(
 
 export function getPortrait(hunterId: string) {
   return apiFetch(`/characters/${encodeURIComponent(hunterId)}/portrait`);
+}
+
+export async function checkToken(token: string) {
+  const response = await apiFetch('/auth', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (response.status === 204) {
+    return true;
+  }
+  if (response.status === 401) {
+    return false;
+  }
+  throw new Error(`API request failed: ${response.status} /auth`);
 }

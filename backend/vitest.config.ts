@@ -11,6 +11,10 @@ export default defineConfig({
     globalSetup: './test/globalSetup.ts',
     setupFiles: ['./test/setup.ts'],
     // config.ts reads DATABASE_URL, and dotenv never overrides a variable that is already set.
-    env: { DATABASE_URL: testDatabaseUrl },
+    env: {
+      DATABASE_URL: testDatabaseUrl,
+      ADMIN_TOKEN: '0123456789abcdef'.repeat(4),
+    },
+    unstubEnvs: true,
   },
 });
