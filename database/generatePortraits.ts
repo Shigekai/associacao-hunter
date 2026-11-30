@@ -30,7 +30,8 @@ function insertStatement({ file, firstName, lastName }: (typeof portraits)[numbe
     'INSERT INTO character_portraits (character_id, content, mime_type) VALUES',
     `((SELECT id FROM characters WHERE first_name = '${firstName}' AND last_name ${lastNameCondition}), decode('`,
     base64Lines,
-    `', 'base64'), '${mimeTypes[extname(file)]}');`,
+    `', 'base64'), '${mimeTypes[extname(file)]}')`,
+    'ON CONFLICT (character_id) DO UPDATE SET content = EXCLUDED.content, mime_type = EXCLUDED.mime_type;',
   ].join('\n');
 }
 
