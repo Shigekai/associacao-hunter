@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { pool } from '../src/database.js';
 import { inRolledBackTransaction } from './mocks/database.js';
@@ -43,6 +44,31 @@ describe('character_portraits', () => {
 
       const portraits = await client.query('SELECT 1 FROM character_portraits WHERE character_id = $1', [characterId]);
       expect(portraits.rowCount).toBe(0);
+    });
+  });
+
+  it('preserves uploaded portraits when portraits.sql is reapplied', async () => {
+    const portraitsSql = await readFile(new URL('../../database/portraits.sql', import.meta.url), 'utf8');
+    const uploadedBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+    await inRolledBackTransaction(async (client) => {
+      const { rows } = await client.query(`INSERT INTO characters (first_name) VALUES ('Kite') RETURNING id`);
+      const characterId = rows[0].id;
+      await client.query(
+        'INSERT INTO character_portraits (character_id, content, mime_type) VALUES ($1, $2, $3)',
+        [characterId, uploadedBytes, 'image/png'],
+      );
+
+      await client.query(portraitsSql);
+
+      const uploaded = await client.query(
+        'SELECT content, mime_type FROM character_portraits WHERE character_id = $1',
+        [characterId],
+      );
+      expect(uploaded.rows).toEqual([{ content: uploadedBytes, mime_type: 'image/png' }]);
+
+      const total = await client.query('SELECT COUNT(*)::int AS count FROM character_portraits');
+      expect(total.rows[0].count).toBe(10);
     });
   });
 });

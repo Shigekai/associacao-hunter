@@ -1,9 +1,21 @@
 import type { Affiliation } from '../../src/queries/affiliations.js';
 import type { Arc } from '../../src/queries/arcs.js';
 import type { CharacterSummary } from '../../src/queries/characters.js';
+import type { Location } from '../../src/queries/locations.js';
 import type { NenCategory } from '../../src/queries/nenCategories.js';
 
 // Rows as the select endpoints return them (same order); ids follow the SERIAL order of seed.sql.
+export const locations: Location[] = [
+  { id: 4, name: 'Floresta Lukso' },
+  { id: 7, name: 'Gorteau Oriental' },
+  { id: 1, name: 'Ilha da Baleia' },
+  { id: 5, name: 'Meteor City' },
+  { id: 2, name: 'Montanha Kukuroo' },
+  { id: 6, name: 'NGL' },
+  { id: 3, name: 'República de Padokea' },
+  { id: 9, name: 'Swardani City' },
+  { id: 8, name: 'Torre Celestial' },
+];
 export const arcs: Arc[] = [
   { id: 1, name: 'Exame Hunter', startChapter: 1, endChapter: 43 },
   { id: 2, name: 'Torre Celestial', startChapter: 44, endChapter: 63 },
@@ -49,6 +61,7 @@ function idsByName(rows: { id: number; name: string }[]): Record<string, number>
   return Object.fromEntries(rows.map(({ id, name }) => [name, id]));
 }
 
+export const locationIds = idsByName(locations);
 export const arcIds = idsByName(arcs);
 export const categoryIds = idsByName(nenCategories);
 export const affiliationIds = idsByName(affiliations);
