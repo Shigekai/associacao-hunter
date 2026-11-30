@@ -131,6 +131,21 @@ describe('SheetDialog', () => {
     expect(router.back).not.toHaveBeenCalled();
   });
 
+  it('ignores a close event that arrives after the sheet reopened', () => {
+    mockDialog();
+    const router = mockRouter();
+
+    render(
+      <SheetDialog close="back">
+        <SheetTitle>Kurapika</SheetTitle>
+      </SheetDialog>,
+    );
+
+    screen.getByRole('dialog').dispatchEvent(new Event('close'));
+
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
   it('closes the dialog on unmount without navigating', () => {
     const { close } = mockDialog();
     const router = mockRouter();

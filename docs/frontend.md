@@ -7,7 +7,7 @@ Next.js only routes; every piece of data comes from the Express API.
 | From | Through | Why |
 |---|---|---|
 | Server Components | `frontend/lib/api.ts` (`server-only`) | `API_URL` never reaches the browser |
-| Client components | Route handlers in `frontend/app/api/` (thin GET proxies to Express) | Same origin, no public API URL, no CORS |
+| Client components, the image optimizer | Route handlers in `frontend/app/api/` (thin GET proxies to Express) | Same origin, no public API URL, no CORS |
 
 - Every read calls `connection()` first: prerendering stops there, so the build never needs the API running.
 - Requests time out after 60 s: Render's free tier holds the request while the service wakes up.
@@ -42,7 +42,6 @@ Native HTML considered: `<search>`, `inert`, `enterkeyhint="search"`, native GET
 | `prefetch={false}` on the card link | With filters in the URL, Next's intercepted-route prefetch predicts the wrong tree and falls back to a full reload on click (4 API requests instead of 1) |
 | Grid `auto-fill` with a 22rem minimum, `items-start` | 3 columns at 1366 px and 2 at 1024 px with no new breakpoint; an open card grows alone |
 | The affiliation filter finds past members; the card lists current affiliations only | API behavior (SPEC-02): Hisoka matches Trupe Fantasma and shows Associação Hunter (accepted) |
-| Portrait: `public/characters/<slugify(full name)>.jpg`, found with `existsSync` from `process.cwd()` | The filesystem is the list. The server must run from `frontend/` (Render's `npm start` does). The copies come from `assets/characters/`; Netero's is cropped (empty top) |
 | Card portrait `sizes` is 240/210 px, wider than its 132/108 px column | `object-cover` scales by height, so the widest picture (Netero, 736 × 768) shows 231/205 px wide. A smaller `sizes` makes the browser fetch a smaller file and stretch it (blurry). Recompute it for a wider picture |
 | `images.qualities: [75, 85]`, portraits at 85; `imageSizes` adds 512 | Line art blurs at 75. 512 keeps 2× screens off the 640 file. A `quality` missing from the list is served at the closest listed one, with no error: without 85, the portraits would quietly ship at 75 |
 | The chips list has `tabIndex={0}` | WebKit leaves the mobile scroll strip out of the Tab order. On desktop, where the list wraps, it is one extra Tab stop (accepted: dropping it there needs client JS) |
@@ -59,6 +58,7 @@ Native HTML considered: `<details>`/`<summary>` for the affiliations (works befo
 | `<dialog open>` on the server as the veil itself, `::backdrop` transparent | Renders in place before hydration and doesn't shift when promoted to modal |
 | `useLayoutEffect` removes `open` before `showModal()`, then focuses the `<dialog>` (`tabIndex={-1}`) | `showModal()` throws `InvalidStateError` on an open `<dialog>`. Focusing the `<dialog>` keeps focus inside the modal when streaming replaces the loading placeholder's close button (otherwise focus drops to `body`); the first Tab lands on the close button |
 | Listen to `close`, not `cancel`; cleanup removes the listener and calls `close()` | Without user interaction in between, Chrome skips `cancel` on a second Escape. Calling `close()` while the `<dialog>` is still in the DOM restores focus to the card and removes `open`, so Activity hiding the route doesn't leave the body scroll-locked |
+| `close` navigates only while the `<dialog>` is closed (`!dialog.open`) | The browser fires `close` in a later task. Under Strict Mode (`next dev`) the effect runs, cleans up and runs again at once, so the cleanup's `close` event reached the reopened dialog's new listener and closed the sheet on every click |
 | A click closes the sheet only when its `pointerdown`, `pointerup` and `click` all hit the `<dialog>` itself (the veil) | `showModal()` has no light dismiss. A press that starts or ends on the card fires `click` on the `<dialog>` (common ancestor): a selection dragged out of the card, or a press on the veil dragged onto the card to cancel it |
 | Scroll lock is `body:has(dialog[open])` | Also covers the server-rendered `<dialog open>` before hydration, which isn't `:modal` yet |
 | On hydration, a `<dialog>` already closed navigates instead of opening (first run only) | The X is a native `<form method="dialog">`: clicked before hydration, it closes the dialog with no listener yet. Later runs (Activity showing the route again) find it closed by the cleanup and reopen it |
@@ -72,3 +72,19 @@ Native HTML considered: `<details>`/`<summary>` for the affiliations (works befo
 | `/hunters/3?<filters with no results>` hits the root not-found | `ResultsLoader` calls `notFound()` when the background list is empty (accepted) |
 
 Native HTML considered: `<dialog>` with `showModal()`, `<form method="dialog">`, `:modal`, `<meter>`, `<details>` (`Disclosure`), `:has()`. Server `inert` is unnecessary once `showModal()` makes the page inert; `closedby="any"` is skipped: it only reacts to clicks on `::backdrop`, and the `<dialog>` is the veil itself, so nothing outside it can be clicked.
+
+## Portrait (card and sheet)
+
+| Behavior | Why |
+|---|---|
+| Source: `hasPortrait` → `/api/hunters/<id>/portrait`; else `public/characters/<slugify(full name)>.jpg` when `existsSync` finds it from `process.cwd()`; else no image at all | The database holds the portraits; the static files are the fallback. The server must run from `frontend/`. The static copies come from `assets/characters/`; Netero's is cropped (empty top) |
+| `CharacterPortrait` (server) picks the source; `PortraitImage` (client) draws the frame, loading, image and unavailable states | `existsSync` needs the server, `onLoad`/`onError` the client. `hasPortrait` comes with the card and sheet data, so the HTML never waits for an image |
+| `images.localPatterns` allows only `/characters/**` and `/api/hunters/*/portrait`, with no query string | Any other local URL would be fetched and resized on demand |
+| The portrait route passes the backend status through (only a failed request answers `502`, logged) and forwards `Content-Type`, `Cache-Control` (1 day, set by Express) and `nosniff`, not `If-None-Match` | The optimizer calls the route, not the browser, and keeps its copy for the larger of `minimumCacheTTL` (4 h) and the route's `max-age`, with no way to invalidate it. A portrait replaced under the same id (a local database rebuilt) stays old for up to a day: in the optimizer until `.next/cache/images` is deleted, and in a browser that already fetched it, which `/_next/image` also tells to keep it a day. `next dev` answers `max-age=0`; check caching with `next start` |
+| Loading: `PortraitSkeleton` under the image, `aria-busy` on the frame | The same frame as the `ResultsSkeleton` card, so the list skeleton turns into the card without the portrait changing look |
+| The image appears at once; `onLoad` only removes the skeleton | A fade would start hidden and wait for hydration, and a cached image would fade for nothing. Left in place, the pulsing skeleton shows through a transparent PNG or WebP |
+| Error or no source → "Imagem indisponível" over a static `halftone`; `aria-hidden` on the card, `role="img"` named "<alt>: imagem indisponível" on the sheet | The card already names the character. `next/image` replays a load or error from before hydration (`img.src = img.src`), so a broken image never stays on the browser's broken-image icon |
+| `key` = source on `PortraitImage` | Moving between sheets inside the modal reuses the component, which would keep the previous character's state |
+| Sheet `loading="eager"`, cards lazy | The sheet portrait is in view as soon as the modal opens. `priority` is deprecated in Next 16, and `preload` would put the image in `<head>`, competing with the page |
+
+Native HTML considered: `loading="lazy"`/`"eager"` are used. `alt` alone on error leaves the browser's broken-image icon; `<object>` with fallback content skips the optimizer.

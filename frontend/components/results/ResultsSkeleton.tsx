@@ -1,6 +1,7 @@
 import clsx from 'clsx';
+import { PortraitSkeleton } from '@/components/PortraitSkeleton';
+import styles from '@/components/skeleton.module.css';
 import { resultsGridClassName } from './resultsGrid';
-import styles from './ResultsSkeleton.module.css';
 
 const cardDelays = [
   '[--delay:0s] desktop:[--delay:0.3s]',
@@ -45,19 +46,7 @@ export function ResultsSkeleton() {
               'grid h-54 grid-cols-[108px_minmax(0,1fr)] overflow-hidden rounded-xl border border-line bg-white desktop:h-60.75 desktop:grid-cols-[132px_minmax(0,1fr)]',
             )}
           >
-            <div
-              className={clsx(
-                'relative overflow-hidden border-r border-line skeleton',
-                styles.pulse,
-              )}
-            >
-              <div
-                className={clsx(
-                  'absolute inset-x-0 top-0 h-0.5 bg-ink/38 shadow-[0_1px_0_var(--color-white)] shadow-white/60 motion-reduce:hidden',
-                  styles.scan,
-                )}
-              />
-            </div>
+            <PortraitSkeleton className="relative border-r border-line" />
             <div className="flex flex-col px-3.5 pt-3.5 pb-3 desktop:px-4.5 desktop:py-4">
               <Bone className="h-2.5 w-18 rounded-[3px] desktop:w-19" />
               <Bone className="mt-2.5 h-4.5 w-[82%] rounded-[3px] desktop:mt-3 desktop:h-5 desktop:w-[78%]" />

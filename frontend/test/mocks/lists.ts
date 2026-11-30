@@ -38,6 +38,7 @@ export function character(
     affiliations: [],
     hatsus: [],
     isLicensedHunter: false,
+    hasPortrait: false,
     ...overrides,
   };
 }

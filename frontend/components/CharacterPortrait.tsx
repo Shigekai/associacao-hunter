@@ -1,56 +1,38 @@
-import clsx from 'clsx';
-import { Image as ImageIcon } from 'lucide-react';
-import Image from 'next/image';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { slugify } from '@/lib/utils';
+import { PortraitImage } from '@/components/PortraitImage';
+import { fullName, slugify } from '@/lib/utils';
+
+type PortraitCharacter = {
+  id: number;
+  firstName: string;
+  lastName: string | null;
+  hasPortrait: boolean;
+};
 
 type CharacterPortraitProps = {
-  name: string;
+  character: PortraitCharacter;
   alt: string;
   sizes: string;
+  loading?: 'eager' | 'lazy';
   className?: string;
 };
 
-function portraitSrc(name: string) {
-  const file = `${slugify(name)}.jpg`;
+function portraitSrc(character: PortraitCharacter) {
+  if (character.hasPortrait) {
+    return `/api/hunters/${character.id}/portrait`;
+  }
+  const file = `${slugify(fullName(character))}.jpg`;
   return existsSync(path.join(process.cwd(), 'public', 'characters', file))
     ? `/characters/${file}`
     : null;
 }
 
 export function CharacterPortrait({
-  name,
-  alt,
-  sizes,
-  className,
+  character,
+  ...imageProps
 }: CharacterPortraitProps) {
-  const src = portraitSrc(name);
+  const src = portraitSrc(character);
 
-  return (
-    <div className={clsx('relative overflow-hidden', className)}>
-      {src ? (
-        <Image
-          src={src}
-          alt={alt}
-          fill
-          sizes={sizes}
-          quality={85}
-          className="object-cover object-top"
-        />
-      ) : (
-        <div
-          role={alt ? 'img' : undefined}
-          aria-label={alt || undefined}
-          className="absolute inset-0 flex items-center justify-center halftone text-ink-muted"
-        >
-          <ImageIcon
-            size={20}
-            strokeWidth={1.75}
-            className="desktop:size-5.5"
-          />
-        </div>
-      )}
-    </div>
-  );
+  return <PortraitImage key={src} src={src} {...imageProps} />;
 }

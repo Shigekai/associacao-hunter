@@ -8,7 +8,7 @@
 
 | Case | How |
 |---|---|
-| A test that writes to the database | Run it inside a transaction rolled back at the end (`inRolledBackTransaction()`, `backend/test/mocks/database.ts`): test files run in parallel on one database, and other tests assert exact character lists |
+| A test that writes to the database | Run it inside a transaction rolled back at the end (`inRolledBackTransaction()`, `backend/test/mocks/database.ts`): test files run in parallel on one database, and other tests assert exact character lists. API requests made inside it see its rows: it routes the app's `pool.query` through the transaction, one query at a time (`pg` deprecates overlapping queries on one client). Only `pool.query` is routed: app code that opens its own transaction with `pool.connect()` misses the test's rows, and an app query that fails aborts the shared transaction, so every later query in that test fails (`25P02`) |
 | Deleting a character | Insert a throwaway one: `abilities.owner_id` and `items.owner_id` have no cascade, so deleting a seeded character fails |
 
 ## Frontend
@@ -21,6 +21,7 @@
 | `useRouter` | `mockRouter()`, with `vi.mock('next/navigation')` in the test file |
 | `notFound()` | `mockNotFound()`, with `vi.mock('next/navigation')`: the automock returns, so the component would keep rendering. Assert `rejects.toBe(notFoundError)` |
 | `<dialog>` (`showModal` / `close`) | `mockDialog()` (`frontend/test/mocks/dialog.ts`): jsdom 30 doesn't implement either method |
+| `next/image` load or error | `fireEvent.load` / `fireEvent.error` on the `<img>`. `onLoad` runs after a promise inside `next/image`, so `waitFor` its effect |
 | `React.cache` | No-op outside the `react-server` build condition; verify deduplication end-to-end against the backend |
 | `<search>` landmark | Testing Library's `aria-query` doesn't map it to the `search` role yet: reach the form through its submit button |
 | Native behavior jsdom lacks (`inert`, form restore) | Check it in a real browser (Playwright, Chrome and WebKit) |

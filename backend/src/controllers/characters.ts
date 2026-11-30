@@ -2,6 +2,9 @@ import type { Request, Response } from 'express';
 import { HttpError } from '../httpError.js';
 import { findCharacterSheet } from '../queries/characterSheet.js';
 import { findCharacters } from '../queries/characters.js';
+import { findPortrait } from '../queries/portraits.js';
+
+const portraitCacheControl = 'public, max-age=86400';
 
 // validateIds already rejected anything but a valid id, an empty value or no value.
 function optionalId(value: unknown) {
@@ -32,4 +35,15 @@ export async function showCharacterSheet(request: Request, response: Response) {
     throw new HttpError(404, 'Personagem não encontrado');
   }
   response.json(sheet);
+}
+
+export async function showCharacterPortrait(request: Request, response: Response) {
+  const portrait = await findPortrait(Number(request.params.characterId));
+  if (!portrait) {
+    throw new HttpError(404, 'Retrato não encontrado');
+  }
+  response
+    .type(portrait.mimeType)
+    .set({ 'Cache-Control': portraitCacheControl, 'X-Content-Type-Options': 'nosniff' })
+    .send(portrait.content);
 }

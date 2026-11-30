@@ -2,6 +2,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { app } from '../src/app.js';
 import type { CharacterSheet } from '../src/queries/characterSheet.js';
+import { inRolledBackTransaction } from './mocks/database.js';
 import { characterIds } from './mocks/seed.js';
 
 const gonSheet: CharacterSheet = {
@@ -15,6 +16,7 @@ const gonSheet: CharacterSheet = {
     isAlive: true,
     birthplace: 'Ilha da Baleia',
     isLicensedHunter: true,
+    hasPortrait: true,
   },
   nen: {
     categories: [{ name: 'Intensificação', affinityType: 'Principal' }],
@@ -188,6 +190,17 @@ describe('GET /characters/:characterId', () => {
     expect(sheet.affiliations).toEqual([
       { name: 'Formigas Quimera', type: 'Espécie', role: 'Guarda Real', joinedArc: 'Formigas Quimera', leftArc: 'Formigas Quimera', isActive: false },
     ]);
+  });
+
+  it('marks a character without a portrait', async () => {
+    await inRolledBackTransaction(async (client) => {
+      const { rows } = await client.query(`INSERT INTO characters (first_name) VALUES ('Teste') RETURNING id`);
+
+      const response = await request(app).get(`/characters/${rows[0].id}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.character.hasPortrait).toBe(false);
+    });
   });
 
   it('answers 404 for a character that does not exist', async () => {
