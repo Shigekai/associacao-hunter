@@ -18,7 +18,21 @@ Two deliberate changes from BD1:
 `character_portraits` is not in BD1: one image per character (`BYTEA`; JPEG, PNG or WebP by CHECK), in its own table so searches don't read the bytes. No BD1 table references it, so dropping it leaves BD1 intact, and its CHECK stays outside BD1's count, which the closed value lists below protect.
 
 - `database/portraits.sql` is generated: `node database/generatePortraits.ts` reads the characters listed in the script from `frontend/public/characters/`. Rerun it after changing an image; hand edits are overwritten.
-- It inserts without `ON CONFLICT`: on a database that already has portraits, `TRUNCATE character_portraits` first.
+- Each statement uses `ON CONFLICT (character_id) DO UPDATE`: reapplying `portraits.sql` refreshes the 9 seeded portraits and preserves uploaded ones.
+
+## Removing a registered character
+
+`abilities.owner_id`, `items.owner_id` and `items.conjured_by_id` keep BD1's default `NO ACTION`, so `DELETE FROM characters` fails if the character owns any item or ability. Remove a registered character in dependency order (all remaining child rows cascade):
+
+```sql
+BEGIN;
+DELETE FROM items WHERE owner_id = :id;
+DELETE FROM abilities WHERE owner_id = :id;
+DELETE FROM characters WHERE id = :id;
+COMMIT;
+```
+
+Seeded characters referenced by `fights` also require deleting those `fights` rows first.
 
 ## Relationships
 
