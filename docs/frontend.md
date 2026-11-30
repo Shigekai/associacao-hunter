@@ -6,7 +6,7 @@ Next.js only routes; every piece of data comes from the Express API.
 
 | From | Through | Why |
 |---|---|---|
-| Server Components | `frontend/lib/api.ts` (`server-only`) | `API_URL` never reaches the browser |
+| Server Components, Server Actions | `frontend/lib/api.ts` (`server-only`) | `API_URL` never reaches the browser |
 | Client components, the image optimizer | Route handlers in `frontend/app/api/` (thin GET proxies to Express) | Same origin, no public API URL, no CORS |
 
 - Every read calls `connection()` first: prerendering stops there, so the build never needs the API running.
@@ -88,3 +88,22 @@ Native HTML considered: `<dialog>` with `showModal()`, `<form method="dialog">`,
 | Sheet `loading="eager"`, cards lazy | The sheet portrait is in view as soon as the modal opens. `priority` is deprecated in Next 16, and `preload` would put the image in `<head>`, competing with the page |
 
 Native HTML considered: `loading="lazy"`/`"eager"` are used. `alt` alone on error leaves the browser's broken-image icon; `<object>` with fallback content skips the optimizer.
+
+## Access (`/login`, `/register`)
+
+The backend checks the write token (Bearer, `ADMIN_TOKEN`); the frontend only carries it in a cookie.
+
+| Behavior | Why |
+|---|---|
+| `proxy.ts` on `/login` and `/register`, `GET` only: `/register` without the cookie → `/login`; `/login` with it → `/register` | A Server Action is a `POST` to the page's own route and runs through the proxy too: redirecting it would drop a filled registration form, which shows an inline token field on `401` instead. Both pages stay static: reading `cookies()` in the page needs `<Suspense>`, and its `redirect` lands after streaming starts |
+| The proxy checks only that the cookie exists | No API call on every visit and prefetch. A cookie holding an old token (after `ADMIN_TOKEN` is rotated) opens `/register`; the first submit gets `401` |
+| Cookie `registrarToken` holds the token: httpOnly, SameSite=Lax, 14 days, `secure` only when `NODE_ENV` is `production` | Page scripts can't read it. Safari may refuse a Secure cookie over `http://localhost`, so `next dev` sets it without Secure |
+| `lib/access.ts`: `authorize` checks `GET /auth`, sets the cookie and returns the state; `signIn` calls it and redirects; the cookie name lives in `lib/accessCookie.ts` | The inline token field reuses `authorize` and stays on the page. A `'use server'` file exports only async functions, and the proxy needs the name too |
+| `signIn` redirects with `RedirectType.replace` | A Server Action redirect pushes by default, so Back would return to `/login`, which then bounces to `/register` |
+| A refused token touches no cookie; one outside the public format (64 hex) is refused without calling the API; a failed check asks to try again | A typo doesn't sign out a valid session. A pasted character above U+00FF (curly quotes, an ellipsis) makes `fetch` throw before sending, which would read as an API failure |
+| The token input is controlled | React resets uncontrolled fields after a form action; the prototype keeps the refused token in the field |
+| On a new error, focus returns to the input; the message has `role="alert"` | The submit button is disabled while pending, which drops its focus |
+| The eye button keeps its label ("Mostrar token") and toggles `aria-pressed` | A toggle button whose label also changes announces two contradicting states (WAI-ARIA APG) |
+| "Sair" is a `<form action={signOut}>` | Works before hydration |
+
+Native HTML considered: `required`, `type="password"`, `autocomplete="current-password"` (a password manager can keep the token) and `<form action>` are used. No browser-neutral reveal control exists (only Edge's `::-ms-reveal`), hence the eye button.
