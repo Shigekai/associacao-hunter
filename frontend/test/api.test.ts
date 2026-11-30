@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  checkToken,
   getAffiliations,
   getArcs,
   getCharacterSheet,
@@ -167,6 +168,36 @@ describe('isApiReady', () => {
 
     await expect(isApiReady()).rejects.toThrow(
       'Missing environment variable: API_URL',
+    );
+  });
+});
+
+describe('checkToken', () => {
+  beforeEach(() => {
+    vi.stubEnv('API_URL', 'http://api.test');
+  });
+
+  it('sends the token as a Bearer to /auth and accepts a 204', async () => {
+    const fetchMock = mockFetch(new Response(null, { status: 204 }));
+
+    expect(await checkToken('abc')).toBe(true);
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://api.test/auth',
+      expect.objectContaining({ headers: { Authorization: 'Bearer abc' } }),
+    );
+  });
+
+  it('refuses the token on a 401', async () => {
+    mockFetch(new Response(null, { status: 401 }));
+
+    expect(await checkToken('abc')).toBe(false);
+  });
+
+  it('throws when the API answers an error', async () => {
+    mockFetch(new Response(null, { status: 500 }));
+
+    await expect(checkToken('abc')).rejects.toThrow(
+      'API request failed: 500 /auth',
     );
   });
 });
