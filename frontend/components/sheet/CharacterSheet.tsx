@@ -26,9 +26,10 @@ export function CharacterSheet({ sheet }: CharacterSheetProps) {
       <div className="flex flex-col gap-7 px-4 pt-4 pb-10 desktop:grid desktop:min-h-0 desktop:flex-1 desktop:grid-cols-[290px_minmax(0,1fr)_340px] desktop:grid-rows-[minmax(0,1fr)] desktop:gap-0 desktop:p-0">
         <div className="desktop:col-start-3 desktop:row-start-1 desktop:border-l desktop:border-line-subtle desktop:p-5">
           <CharacterPortrait
-            name={name}
+            character={sheet.character}
             alt={`Retrato de ${name}`}
             sizes="(min-width: 1024px) calc(96vh - 196px), 100vw"
+            loading="eager"
             className="h-100 rounded-[10px] border border-line desktop:h-full"
           />
         </div>

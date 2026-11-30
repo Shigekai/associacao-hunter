@@ -34,6 +34,7 @@ export type CharacterSummary = {
   affiliations: string[];
   hatsus: string[];
   isLicensedHunter: boolean;
+  hasPortrait: boolean;
 };
 
 export type CharacterSheet = {
@@ -47,6 +48,7 @@ export type CharacterSheet = {
     isAlive: boolean;
     birthplace: string | null;
     isLicensedHunter: boolean;
+    hasPortrait: boolean;
   };
   nen: {
     categories: { name: string; affinityType: string }[];

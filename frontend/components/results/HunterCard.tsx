@@ -35,7 +35,7 @@ export function HunterCard({ character, filters }: HunterCardProps) {
   return (
     <article className="relative isolate grid min-h-54 grid-cols-[108px_minmax(0,1fr)] overflow-hidden rounded-xl border border-line bg-white transition-[border-color,box-shadow] duration-150 active:border-ink motion-reduce:transition-none desktop:min-h-60.75 desktop:grid-cols-[132px_minmax(0,1fr)] desktop:hover:border-ink desktop:hover:shadow-card-hover">
       <CharacterPortrait
-        name={name}
+        character={character}
         alt=""
         sizes="(min-width: 1024px) 240px, 210px"
         className="border-r border-line"
