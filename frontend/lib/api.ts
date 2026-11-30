@@ -155,3 +155,7 @@ export const getCharacterSheet = cache(
     return readJson<CharacterSheet>(response, path);
   },
 );
+
+export function getPortrait(hunterId: string) {
+  return apiFetch(`/characters/${encodeURIComponent(hunterId)}/portrait`);
+}
