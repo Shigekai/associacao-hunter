@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { listAffiliations } from '../controllers/affiliations.js';
 import { listArcs } from '../controllers/arcs.js';
-import { listCharacters, showCharacterSheet } from '../controllers/characters.js';
+import { listCharacters, showCharacterPortrait, showCharacterSheet } from '../controllers/characters.js';
 import { checkHealth } from '../controllers/health.js';
 import { listNenCategories } from '../controllers/nenCategories.js';
 import { validateIds } from '../middlewares/validateIds.js';
@@ -14,3 +14,4 @@ routes.get('/nen-categories', listNenCategories);
 routes.get('/affiliations', listAffiliations);
 routes.get('/characters', validateIds('arcId', 'categoryId', 'affiliationId'), listCharacters);
 routes.get('/characters/:characterId', validateIds('characterId'), showCharacterSheet);
+routes.get('/characters/:characterId/portrait', validateIds('characterId'), showCharacterPortrait);
