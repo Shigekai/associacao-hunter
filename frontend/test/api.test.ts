@@ -4,6 +4,7 @@ import {
   getArcs,
   getCharacterSheet,
   getNenCategories,
+  getPortrait,
   isApiReady,
   searchCharacters,
 } from '@/lib/api';
@@ -96,6 +97,28 @@ describe('API reads', () => {
 
     await expect(getCharacterSheet('3')).rejects.toThrow(
       'API request failed: 500 /characters/3',
+    );
+  });
+
+  it('returns the portrait response as the API sent it', async () => {
+    const portrait = new Response('bytes', { status: 404 });
+    const fetchMock = mockFetch(portrait);
+
+    expect(await getPortrait('3')).toBe(portrait);
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://api.test/characters/3/portrait',
+      expect.anything(),
+    );
+  });
+
+  it('encodes the hunter id in the portrait path', async () => {
+    const fetchMock = mockFetch(new Response(null, { status: 400 }));
+
+    await getPortrait('../arcs');
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://api.test/characters/..%2Farcs/portrait',
+      expect.anything(),
     );
   });
 });

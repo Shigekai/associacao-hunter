@@ -32,6 +32,7 @@ export function sheet(overrides: SheetOverrides = {}): CharacterSheet {
       isAlive: true,
       birthplace: 'Floresta Lukso',
       isLicensedHunter: true,
+      hasPortrait: false,
       ...overrides.character,
     },
     nen: overrides.nen ?? {
