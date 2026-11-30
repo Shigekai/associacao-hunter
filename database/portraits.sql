@@ -732,7 +732,8 @@ lwYSOHaxKfUiV7COUtoFM9AD936s3tqcvDDjRgn5wFUzlUC5qo5Hg8IkF83AbpRQrgGGvIYJYqzz
 xs/exNyjd2P3ciU+TenS93wZqcI7LwnfltB0MoYD7tkV0UL3z/g8Ybrj8I6ch9Gnm/OfSY0cOXF6
 kfoc/vwPVMYt/CveK/bGVpusOqyr7Bj520FfOSq93/4nwSHB4R04iV9re+JHwGSUxoXPsH5MZQb9
 nC7P0xIgCY9EmDhFm/RvXL6u8n+Mz/8AYP/Z
-', 'base64'), 'image/jpeg');
+', 'base64'), 'image/jpeg')
+ON CONFLICT (character_id) DO UPDATE SET content = EXCLUDED.content, mime_type = EXCLUDED.mime_type;
 
 INSERT INTO character_portraits (character_id, content, mime_type) VALUES
 ((SELECT id FROM characters WHERE first_name = 'Gon' AND last_name = 'Freecss'), decode('
@@ -1404,7 +1405,8 @@ ssZYKwArtUIw6HqSm4FvotwgwIdwFKLX/KEooyrUB2p37tuH3zJML7VI7wEmUBrDk0UaaoBySog3
 6oVcWS5UxFSYit9cUBdNezh5x/a7ONvagg1Qgjri8D295bcqEyGMxAJA3XSAiIDVyoNHuFVAXQHG
 8BHmOMMq3YWUU+bDNGrQVl8GmW0UJeWBIihcaAQluosb/wDsE//aAAgBAgADPxD+xm//2gAIAQMA
 Az8Q/sZv/9k=
-', 'base64'), 'image/jpeg');
+', 'base64'), 'image/jpeg')
+ON CONFLICT (character_id) DO UPDATE SET content = EXCLUDED.content, mime_type = EXCLUDED.mime_type;
 
 INSERT INTO character_portraits (character_id, content, mime_type) VALUES
 ((SELECT id FROM characters WHERE first_name = 'Hisoka' AND last_name = 'Morow'), decode('
@@ -2984,7 +2986,8 @@ Kf8AaDJj8KYGWiw6E7ofAhJ/UdfjDR0IvIYGQbHjbiVolCY7TGwECgm3B31Xt8SiiG9D38LF2kra
 vsTty6r0Rb4wI1TJ2uc78odkSiwdB7XLoo7+rLiFWgYH4akBCvxZKCbCF4fC5sms535qnkxu2tGU
 /IV+T5i+2HxQR2wmOxOzrO7yuq/4KUNwNqNLOfh61nrHG+O7zuK2a3zce03x/HxX9+SHxo+WpdKE
 B8YbD2zM7vPX5nruguPlBLW6NoNuL/8A/9k=
-', 'base64'), 'image/jpeg');
+', 'base64'), 'image/jpeg')
+ON CONFLICT (character_id) DO UPDATE SET content = EXCLUDED.content, mime_type = EXCLUDED.mime_type;
 
 INSERT INTO character_portraits (character_id, content, mime_type) VALUES
 ((SELECT id FROM characters WHERE first_name = 'Illumi' AND last_name = 'Zoldyck'), decode('
@@ -7186,7 +7189,8 @@ rgCgOSAi05r00LtIvH+4BhzlzOj0qZf+MfkIvtbwLWhVv0f/AGMVF4FZQHlh8ShAxWV/8a0AlLHD
 gBiCMiFQiVBqUQ2wf68spiQDoQmjkBFcmRKuVP8AxzBswRLLQcNDsgH3coGjL2cgbf6Owpuu5JUL
 EGY5Ho/8bC8zZ1YLiEyDBBbp/oRmO8BmsDJ7ICCC4LEEZGQef/HPsh4RWjuBZ2eVQeBAaAMuRv8A
 6ythaOAMgMt/0f/aAAgBAgADPxD/AORO/9oACAEDAAM/EP8A5E7/2Q==
-', 'base64'), 'image/jpeg');
+', 'base64'), 'image/jpeg')
+ON CONFLICT (character_id) DO UPDATE SET content = EXCLUDED.content, mime_type = EXCLUDED.mime_type;
 
 INSERT INTO character_portraits (character_id, content, mime_type) VALUES
 ((SELECT id FROM characters WHERE first_name = 'Isaac' AND last_name = 'Netero'), decode('
@@ -10218,7 +10222,8 @@ SNpZxcv5qMI/L8uT7mM5zj196AJm37zyCp7EVDbMJ2naKVpQrmMRydEcdQvHU9/6VaYjZ0rPm1Rb
 TULCy8uWea5VvmRMrEvPzSHjanHXk0AaJjMiEdcgg596YsflrhQBtAAx2A7D0HtUm4svJqIvuDYb
 PJH5UAVriT7PNBvZEhlfYBtO5n7YOO9WjuyADjHekdgoZtvzEdVJOfQn6U5fmiJ9KAEmQyEDJGD+
 vrRGojQKAAAMKfWmyB5YWCvsYjG7GcVHHewi5FqXBlRQwODt5LDrjH8Pr3oA/9k=
-', 'base64'), 'image/jpeg');
+', 'base64'), 'image/jpeg')
+ON CONFLICT (character_id) DO UPDATE SET content = EXCLUDED.content, mime_type = EXCLUDED.mime_type;
 
 INSERT INTO character_portraits (character_id, content, mime_type) VALUES
 ((SELECT id FROM characters WHERE first_name = 'Killua' AND last_name = 'Zoldyck'), decode('
@@ -11048,7 +11053,8 @@ gZMcJFx0NTgcEYDORCsHM3L9b0rzShME72R+GQYewmdXQ0UpwU/XNFQu9UYfoLAWCwelrwIgjZG4
 1eT5eN7w/bfluVcLelTALuyDEtxQDOJ0LwGoIfxTxel4gfIG/cB2Oz+BkTm792H0uQIkjrUrgejc
 1rtWIDRNjFtLVjRwzYcSl9bZ1tQ6B7rmoomYRgNInfCMAH/07//aAAgBAgADPxD+sk//2gAIAQMA
 Az8Q/rJP/9k=
-', 'base64'), 'image/jpeg');
+', 'base64'), 'image/jpeg')
+ON CONFLICT (character_id) DO UPDATE SET content = EXCLUDED.content, mime_type = EXCLUDED.mime_type;
 
 INSERT INTO character_portraits (character_id, content, mime_type) VALUES
 ((SELECT id FROM characters WHERE first_name = 'Kurapika' AND last_name IS NULL), decode('
@@ -14011,7 +14017,8 @@ hT4hf1aAi4E2+eqyMp+4FjqTTuygXGPYlpMkU50AIdKba944l8h1+hlFFcIvnwA4gsOzMySbIDR5
 OicgIl1ghYrYCMJogaBRbPbcDK3Nn6AX1RKNEomooNg4LAEI6nQjYVUT8CEqI8NSKefUNB1gGDfp
 SAgfcRPGajIwEUiSPPvQU1um6J8hAFEESRhEjS1lIqEES6NaI8gSJ5CUjsZCNZyILJK4s9i2bIrC
 vIiCdAGRMiAoUHTX+BUkOw//2gAIAQIQAz8Q/wDOu//aAAgBAxADPxD/AM67/9k=
-', 'base64'), 'image/jpeg');
+', 'base64'), 'image/jpeg')
+ON CONFLICT (character_id) DO UPDATE SET content = EXCLUDED.content, mime_type = EXCLUDED.mime_type;
 
 INSERT INTO character_portraits (character_id, content, mime_type) VALUES
 ((SELECT id FROM characters WHERE first_name = 'Leorio' AND last_name = 'Paradinight'), decode('
@@ -14480,7 +14487,8 @@ kppMYTTMk3F4vqEOYNzG1BCSGCx8UZyEamLy1p9So8zhtL/PiuJrO7BlT6pGKawTo/FWLh82J1l0
 9S3g13J5hXxR8UUcVBsxlFZPqnoI8zFojmuz4qA3WnJjrjrWb0pZHmFtY4BLWBgAyBl4rL1+K6xA
 f7GKyv6bramavkjsG/xYiiibCKGKWUQsgMcSHr6CsEI8R2rHFKLo5UAIDt8WamFgHICRxIOdIzUV
 F6YiHYQk2jmvyj4xDUwcGyOamrKJ7gJQcipjAxbvXoeQiQiOEC3KiiFHAEB/+Rv/2Q==
-', 'base64'), 'image/jpeg');
+', 'base64'), 'image/jpeg')
+ON CONFLICT (character_id) DO UPDATE SET content = EXCLUDED.content, mime_type = EXCLUDED.mime_type;
 
 INSERT INTO character_portraits (character_id, content, mime_type) VALUES
 ((SELECT id FROM characters WHERE first_name = 'Neferpitou' AND last_name IS NULL), decode('
@@ -16576,4 +16584,5 @@ IZZ+eTz4C91jApDOQsYwVA5CGo+uLWVGZOVBKUAZZ/q7jdnIQAvO/v8A8bXgIgJwCgZCQdCwVabv
 vkTDdlkOTIgckDvgi2R6wgh/4+jc2rsnYQXf4l+8Fg7tG3ySmkYTgT5AEptUSi+Sakyf/MDFOMDM
 kZg3QCt5ABZVcIJmn8BbCcouWJ4ZQa5xHqOxiQoGj/zAQwVAAoRSmSA/5n//2gAIAQIAAz8Q/wDT
 w//aAAgBAwADPxD/ANPD/9k=
-', 'base64'), 'image/jpeg');
+', 'base64'), 'image/jpeg')
+ON CONFLICT (character_id) DO UPDATE SET content = EXCLUDED.content, mime_type = EXCLUDED.mime_type;

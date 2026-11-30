@@ -2,11 +2,11 @@
 
 Difficulties met while building the app: the problem, the options weighed, the decision. Source material for the assignment report. Newest last; a pending decision is filled in once taken.
 
-## 2026-11-29 — Fights left out of the app
+## Fights left out of the app
 
 `fights` is in the BD1 model (a ternary relationship: character × character × location), but no screen uses it: the character sheet API dropped fights, and character registration doesn't create them. A fights feature with a real purpose (a character's fight history, head-to-head records) would cost more than the assignment's scope. The table and its 3 seeded rows stay.
 
-## 2026-11-29 — Character registration: what the form creates and what it only selects
+## Character registration: what the form creates and what it only selects
 
 A character touches 18 of the 19 tables (all but `affiliation_locations`), and they are not all alike. Allowing every one to be created from the form explodes the scope; allowing none leaves a new character without abilities or items, which a new character usually brings.
 
@@ -19,32 +19,41 @@ A character touches 18 of the 19 tables (all but `affiliation_locations`), and t
 | Canonical lists | `arcs`, `nen_categories`, `nen_affinities` | Select only: fixed by the story, and editing them breaks the Nen hexagon |
 | Out of the app | `fights` | See above |
 
-## 2026-11-29 — Where to store an uploaded portrait
+## Where to store an uploaded portrait
 
 Production has no persistent disk: the frontend runs on Vercel functions and the free Render instance wipes its disk on every deploy, so a file saved by the server is lost. Options: the image in the database, a link to an external image, or an external storage service holding the file while the database holds its URL.
 
 Decision: the image goes in the database, in a 1:1 table (`character_portraits`, `BYTEA`) so searches don't read the bytes, served by its own API route. Up to 2 MB, JPEG, PNG or WebP. It costs a table, an upload dependency, a route and reworking the portrait component; a link would break or be hotlink-blocked, and a storage service adds an account and a second system to keep consistent. In MongoDB it becomes `BinData` in a document (16 MB limit) or GridFS.
 
-## 2026-11-29 — Write access on a public app
+## Write access on a public app
 
 Inserting turns the API into a write path to the database for any visitor or bot. CORS is no protection: it only binds browsers, and a script calls the API directly. A full login (users table, password hashing, sessions) is a feature of its own. The difficulty is a minimum that blocks anonymous writes, plus a way for the professor to use it.
 
 Decision: one secret token, only in the backend environment, required as a Bearer token on the insert route. The user types it once on an access page; the Next.js server keeps it in an httpOnly cookie and forwards it to the backend. Page scripts can't read an httpOnly cookie, unlike `localStorage`, and the browser never calls the backend directly anyway. The token goes to the professor in the delivery PDF and is rotated after grading.
 
-## 2026-11-29 — Validation moves above the database
+## Validation moves above the database
 
 The database guarantees only part of what a valid character is. Some rules can't be a constraint: a membership's joined arc must not come after its left arc (a CHECK can't read `arcs`), and inserting a character spans up to 13 tables, so it needs one transaction. Others were deliberately kept out of the schema: closed value lists (`hatsu_type`, `nen_conditions.type`) would change BD1's constraint count. And some are app rules: at most one main Nen category, an item conjured only by a Nen ability of the same character. Modern stacks push this into the layers above: a schema validating the form for feedback, the same rules again in the API as the source of truth, and the database constraints as the last line. The difficulty is the same rule living in up to three places.
 
 Decision: two zod schemas, one per layer. The form's gives feedback while typing; the API's is the source of truth and answers 400 per field. They differ on purpose: the form holds strings, empty strings and a `File`, the API receives numbers and `null`. A single shared schema would need a shared package, and the repo deploys `frontend/` (Vercel) and `backend/` (Render) as separate roots. The database constraints stay as the last line, with Postgres errors translated to the field they belong to (a duplicate name → 409).
 
-## 2026-11-30 — Serving a portrait stored in the database
+## Serving a portrait stored in the database
 
 The browser never calls the backend (`API_URL` exists only on the Next.js server), and `next/image` resizes only what it can fetch. A portrait from the database therefore travels browser → Next.js image optimizer → a Next.js route → Express → PostgreSQL. Options: skip the optimizer (`unoptimized`), so the browser downloads the original file, up to 2 MB per card once uploads exist; or let the optimizer fetch the route.
 
 Decision: optimize. At card size, Gon's 38 KB JPEG becomes a 6 KB WebP. The cost is the cache: the optimizer keeps its copy for the larger of 4 hours and the route's `max-age`, and cannot be told to drop it. Portraits are only inserted, never edited, so the route allows 1 day; a database rebuilt with reused ids can show an old portrait until then. Whether a character has a portrait (`hasPortrait`) comes in the same query as the card, so a page never waits for an image.
 
-## 2026-11-30 — Guarding the registration page without losing the form
+## Guarding the registration page without losing the form
 
 `/register` must send a visitor without the token cookie to `/login`. Two places can check: the page itself, or the Next.js proxy, which runs before any route. With Cache Components, a page that reads cookies must stream that part inside `<Suspense>`, so its redirect arrives after the page started rendering. The proxy answers before rendering, but it also sees the form's Server Action, a `POST` to the same route: redirecting that request would throw away a filled form, portrait included.
 
 Decision: the proxy redirects only `GET` requests and checks only that the cookie exists, without calling the API. The backend's Bearer check stays the real guard: a submit with an expired or rotated token gets `401`, and the form asks for the token in place. A visitor with the cookie who opens `/login` goes to `/register`. The cookie lasts 14 days, enough for grading, and is Secure only in production: Safari may refuse a Secure cookie over `http://localhost`. On the backend, the token must be 64 hex characters or the server doesn't start; the comparison checks the length first (public, since the format is) and then runs in constant time.
+
+## Seed portraits and manual character deletion once writes arrive
+
+Once `POST /characters` writes to the database, two earlier shortcuts stop working cleanly:
+
+- Reapplying `database/portraits.sql` used to require `TRUNCATE character_portraits` first, which would wipe every portrait uploaded by users. Options: delete only the 9 seeded characters before reapplying, or make the generated inserts idempotent.
+- Registration has no delete endpoint, so removing a bad entry happens by SQL. `DELETE FROM characters` fails whenever the character owns items or abilities because BD1's foreign keys (`abilities.owner_id`, `items.owner_id`, `items.conjured_by_id`) deliberately use `NO ACTION` instead of `ON DELETE CASCADE` to protect independent entities from silent deletion. Options: alter the BD1 schema to add cascades, or delete in dependency order.
+
+Decision: `database/generatePortraits.ts` now emits `INSERT ... ON CONFLICT (character_id) DO UPDATE`, so reapplying `portraits.sql` refreshes only the 9 seeded portraits and leaves uploads intact. The BD1 schema stays untouched, and `docs/database.md` documents the manual deletion order (`items` → `abilities` → `characters`, with everything else cascading).
