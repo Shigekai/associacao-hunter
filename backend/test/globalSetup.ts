@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { Client } from 'pg';
 
-const sqlFiles = ['schema.sql', 'seed.sql'];
+const sqlFiles = ['schema.sql', 'seed.sql', 'portraits.sql'];
 
 export async function setup() {
   const databaseUrl = new URL(process.env.TEST_DATABASE_URL!);

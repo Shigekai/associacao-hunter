@@ -4,6 +4,13 @@
 - **One behavior, one place.** Test a behavior in the component that owns it. A component that reuses another doesn't retest it.
 - **Reusable mocks, central folder.** One per package: `frontend/test/mocks/`, `backend/test/mocks/` (created with the first test). No ad-hoc mocks inside test files when a shared one fits.
 
+## Backend
+
+| Case | How |
+|---|---|
+| A test that writes to the database | Run it inside a transaction rolled back at the end (`inRolledBackTransaction()`, `backend/test/mocks/database.ts`): test files run in parallel on one database, and other tests assert exact character lists |
+| Deleting a character | Insert a throwaway one: `abilities.owner_id` and `items.owner_id` have no cascade, so deleting a seeded character fails |
+
 ## Frontend
 
 | Case | How |
