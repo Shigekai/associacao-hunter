@@ -1,18 +1,34 @@
 # associacao-hunter
 
-Hunter Association app (UNESP BD2) over the Hunter × Hunter database from BD1.
+Hunter Association registry app (UNESP BD2) built on the Hunter × Hunter database from BD1.
 
-| What | Where |
+## Documentation
+
+Read the relevant guide before changing that area:
+
+| File | Read when |
 |---|---|
-| Docs, naming, styling, testing rules | `docs/docs.md`, `docs/naming.md`, `docs/styling.md`, `docs/testing.md` |
-| Frontend data flow and screen behavior | `docs/frontend.md` |
-| Assignment / database reference | `docs/assignment.md`, `docs/database.md` |
-| Difficulties for the report (append when one comes up) | `docs/diary.md` |
-| Schema, seed and portraits (generated: `docs/database.md` › Portraits) | `database/schema.sql`, `database/seed.sql`, `database/portraits.sql` |
-| Node version | 24 (`.nvmrc`, `nvm use`) |
-| Backend (Express, `npm run dev` → :3001) | `backend/src/` |
-| Frontend (Next.js routing only, `npm run dev` → :3000) | `frontend/app/` (routes), `frontend/components/`, `frontend/lib/` |
-| Tests (`npm test` per package; backend drops and recreates `TEST_DATABASE_URL`) | `backend/test/`, `frontend/test/` |
-| Task specs (local, gitignored) | `.claude/specs/` |
-| Design prototype / source art (emblem, characters) | [canvas](https://claude.ai/artifact/Kvr1UQJ2FSK5Vez5ENMXKC) / `assets/` |
-| Branching | `feature/*` → `develop` → `main`, no PRs |
+| `docs/docs.md` | Writing or updating documentation, or considering code comments |
+| `docs/naming.md` | Naming files, symbols, routes, database objects, or UI copy |
+| `docs/styling.md` | Styling UI, adding tokens, animations, or shared visual primitives |
+| `docs/testing.md` | Writing or mocking backend or frontend tests |
+| `docs/frontend.md` | Working on frontend data flow, screens, modals, portraits, auth, or registration |
+| `docs/database.md` | Working on SQL schema, seed data, portraits, or BD1 mappings |
+| `docs/assignment.md` | Checking academic scope, requirements, or grading criteria |
+| `docs/diary.md` | Reviewing architectural trade-offs and design rationale (report reference) |
+
+## Project layout
+
+| Area | Location |
+|---|---|
+| Database scripts | `database/schema.sql`, `database/seed.sql`, `database/portraits.sql` (generated) |
+| Backend (Express, `:3001`) | `backend/src/`, `backend/test/` |
+| Frontend (Next.js, `:3000`) | `frontend/app/` (routes), `frontend/components/`, `frontend/lib/`, `frontend/test/` |
+| Design prototype & source art | [Associação Hunter — App](https://claude.ai/artifact/Kvr1UQJ2FSK5Vez5ENMXKC), `assets/` |
+
+## Runtime and workflow
+
+- **Node:** 24 (`.nvmrc`, `nvm use`).
+- **Dev servers:** `npm run dev` in `backend/` (`:3001`) and `frontend/` (`:3000`).
+- **Tests:** `npm test` per package. Backend tests drop and recreate `TEST_DATABASE_URL`.
+- **Branches:** `feature/*` → `develop` → `main` (direct merges, no PRs).
