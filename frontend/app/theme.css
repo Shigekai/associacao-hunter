@@ -11,11 +11,13 @@
   --color-on-ink-muted: #c9ced6;
   --color-on-ink-subtle: #9aa1ad;
   --color-accent: #c8102e;
+  --color-accent-on-ink: #ff6b7f;
   --color-veil: rgb(17 19 24 / 0.62);
   --color-paper: #f2f4f7;
   --color-panel: #f7f8fa;
   --color-white: #ffffff;
   --color-field: #e6ecf3;
+  --color-field-faint: #eef1f5;
   --color-license: #a4d5fe;
   --color-line: #d3d8e0;
   --color-line-subtle: #e3e6eb;
@@ -94,16 +96,12 @@
 }
 
 @utility halftone {
-  background-color: var(--color-field);
+  background-color: var(--color-field-faint);
   background-image: radial-gradient(
-    color-mix(in srgb, var(--color-ink) 22%, transparent) 1px,
+    color-mix(in srgb, var(--color-ink) 12%, transparent) 1px,
     transparent 1.3px
   );
   background-size: 6px 6px;
-
-  @variant desktop {
-    background-size: 7px 7px;
-  }
 }
 
 @utility skeleton {

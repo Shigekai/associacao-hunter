@@ -11,6 +11,7 @@ export type CharacterSummary = {
   affiliations: string[];
   hatsus: string[];
   isLicensedHunter: boolean;
+  hasPortrait: boolean;
 };
 
 export type CharacterFilters = {
@@ -29,6 +30,13 @@ export const isLicensedHunterSql = `
     WHERE am.character_id = c.id
       AND af.name = 'Associação Hunter'
       AND am.left_arc_id IS NULL
+  )`;
+
+export const hasPortraitSql = `
+  EXISTS (
+    SELECT 1
+    FROM character_portraits cp
+    WHERE cp.character_id = c.id
   )`;
 
 // Backslash is LIKE's default escape: the search term matches literally, so '%' is not "everything".
@@ -69,7 +77,8 @@ export async function findCharacters({ name, arcId, categoryId, affiliationId }:
         WHERE a.owner_id = c.id
         ORDER BY a.name
       ) AS hatsus,
-      ${isLicensedHunterSql} AS "isLicensedHunter"
+      ${isLicensedHunterSql} AS "isLicensedHunter",
+      ${hasPortraitSql} AS "hasPortrait"
     FROM characters c
     LEFT JOIN locations birthplace ON birthplace.id = c.birthplace_id
     WHERE ($1::text IS NULL
