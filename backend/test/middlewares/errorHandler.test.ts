@@ -33,7 +33,7 @@ describe('errorHandler', () => {
     expect(response.status).toBe(409);
     expect(response.body).toEqual({
       error: 'Conflito de dados',
-      fields: { firstName: 'Já existe um personagem com esse nome' },
+      fields: { firstName: 'Já existe um hunter com esse nome' },
     });
   });
 

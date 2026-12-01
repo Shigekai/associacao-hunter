@@ -9,9 +9,17 @@ type TokenFieldProps = {
   id: string;
   error: string | null;
   ref?: Ref<HTMLInputElement>;
+  tone?: 'light' | 'dark';
+  placeholder?: string;
 };
 
-export function TokenField({ id, error, ref }: TokenFieldProps) {
+export function TokenField({
+  id,
+  error,
+  ref,
+  tone = 'light',
+  placeholder = 'Cole o token aqui',
+}: TokenFieldProps) {
   const [token, setToken] = useState('');
   const [visible, setVisible] = useState(false);
   const errorId = `${id}-error`;
@@ -19,7 +27,7 @@ export function TokenField({ id, error, ref }: TokenFieldProps) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Field id={id} label="Token de registrador" icon={KeyRound}>
+      <Field id={id} label="Token de registrador" icon={KeyRound} tone={tone}>
         <input
           ref={ref}
           id={id}
@@ -30,12 +38,13 @@ export function TokenField({ id, error, ref }: TokenFieldProps) {
           required
           autoComplete="current-password"
           spellCheck={false}
-          placeholder="Cole o token aqui"
+          placeholder={placeholder}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           className={clsx(
             controlClassName,
             'pr-13 aria-invalid:border-accent aria-invalid:ring-1 aria-invalid:ring-accent',
+            tone === 'dark' && 'focus-visible:outline-accent-on-ink',
           )}
         />
         <button
@@ -52,9 +61,16 @@ export function TokenField({ id, error, ref }: TokenFieldProps) {
         <p
           id={errorId}
           role="alert"
-          className="flex items-center gap-1.5 text-body-sm font-bold text-ink"
+          className={clsx(
+            'flex items-center gap-1.5 text-body-sm font-bold',
+            tone === 'light' ? 'text-ink' : 'text-white',
+          )}
         >
-          <CircleAlert size={16} strokeWidth={2.5} className="text-accent" />
+          <CircleAlert
+            size={16}
+            strokeWidth={2.5}
+            className={tone === 'light' ? 'text-accent' : 'text-accent-on-ink'}
+          />
           {error}
         </p>
       )}

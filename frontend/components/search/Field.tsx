@@ -10,15 +10,25 @@ type FieldProps = {
   id: string;
   label: string;
   icon: LucideIcon;
+  tone?: 'light' | 'dark';
   children: ReactNode;
 };
 
-export function Field({ id, label, icon: Icon, children }: FieldProps) {
+export function Field({
+  id,
+  label,
+  icon: Icon,
+  tone = 'light',
+  children,
+}: FieldProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <label
         htmlFor={id}
-        className="flex items-center gap-1.5 font-mono text-label font-medium tracking-caps text-ink-muted uppercase"
+        className={clsx(
+          'flex items-center gap-1.5 font-mono text-label font-medium tracking-caps uppercase',
+          tone === 'light' ? 'text-ink-muted' : 'text-on-ink-muted',
+        )}
       >
         <Icon size={14} />
         {label}

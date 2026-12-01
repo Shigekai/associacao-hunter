@@ -60,7 +60,7 @@ export async function createCharacter(_request: Request, response: Response) {
 
   const fields: Record<string, string> = {};
   if (conflicts.characterExists) {
-    fields.firstName = 'Já existe um personagem com esse nome';
+    fields.firstName = 'Já existe um hunter com esse nome';
   }
   const existingAbilityNames = new Set(conflicts.existingAbilities);
   data.abilities.forEach((ability, index) => {

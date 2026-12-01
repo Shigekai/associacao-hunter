@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   checkToken,
+  createCharacter,
   getAffiliations,
   getArcs,
   getCharacterSheet,
+  getLocations,
   getNenCategories,
   getPortrait,
   isApiReady,
@@ -21,6 +23,7 @@ describe('API reads', () => {
     ['arcs', getArcs, '/arcs'],
     ['Nen categories', getNenCategories, '/nen-categories'],
     ['affiliations', getAffiliations, '/affiliations'],
+    ['locations', getLocations, '/locations'],
   ])('reads the %s', async (_, read, path) => {
     const fetchMock = mockFetch(Response.json([{ id: 1, name: 'Item' }]));
 
@@ -198,6 +201,57 @@ describe('checkToken', () => {
 
     await expect(checkToken('abc')).rejects.toThrow(
       'API request failed: 500 /auth',
+    );
+  });
+});
+
+describe('createCharacter', () => {
+  beforeEach(() => {
+    vi.stubEnv('API_URL', 'http://api.test');
+  });
+
+  it('posts the multipart body with the Bearer token and returns the new id', async () => {
+    const fetchMock = mockFetch(Response.json({ id: 42 }, { status: 201 }));
+    const body = new FormData();
+    body.set('data', '{}');
+
+    expect(await createCharacter('abc', body)).toEqual({
+      status: 'created',
+      id: 42,
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://api.test/characters',
+      expect.objectContaining({
+        method: 'POST',
+        headers: { Authorization: 'Bearer abc' },
+        body,
+      }),
+    );
+  });
+
+  it.each([400, 409])('returns the field errors of a %i', async (status) => {
+    const fields = { firstName: 'Já existe um hunter com esse nome' };
+    mockFetch(Response.json({ error: 'Conflito', fields }, { status }));
+
+    expect(await createCharacter('abc', new FormData())).toEqual({
+      status: 'invalid',
+      fields,
+    });
+  });
+
+  it('reports a refused token', async () => {
+    mockFetch(Response.json({ error: 'Token inválido' }, { status: 401 }));
+
+    expect(await createCharacter('abc', new FormData())).toEqual({
+      status: 'unauthorized',
+    });
+  });
+
+  it('throws on any other status', async () => {
+    mockFetch(new Response(null, { status: 500 }));
+
+    await expect(createCharacter('abc', new FormData())).rejects.toThrow(
+      'API request failed: 500 /characters',
     );
   });
 });
