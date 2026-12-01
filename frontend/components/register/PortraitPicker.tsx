@@ -138,7 +138,7 @@ export function PortraitPicker() {
             <label
               className={clsx(
                 smallButtonClassName,
-                'relative has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent',
+                'relative has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink-subtle',
               )}
             >
               {input}
@@ -164,7 +164,7 @@ export function PortraitPicker() {
           onDrop={onDrop}
           className={clsx(
             frameClassName,
-            'cursor-pointer halftone has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent',
+            'cursor-pointer halftone has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink-subtle',
             error
               ? 'border-[1.5px] border-accent ring-1 ring-accent'
               : 'border-[1.5px] border-dashed hover:border-ink',

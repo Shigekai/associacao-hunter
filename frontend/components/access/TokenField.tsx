@@ -44,7 +44,7 @@ export function TokenField({
           className={clsx(
             controlClassName,
             'pr-13 aria-invalid:border-accent aria-invalid:ring-1 aria-invalid:ring-accent',
-            tone === 'dark' && 'focus-visible:outline-accent-on-ink',
+            tone === 'dark' && 'focus-visible:outline-on-ink-muted',
           )}
         />
         <button
