@@ -1,37 +1,27 @@
 # Assignment — BD2, Part 01: Application
 
-Source: `trabalho-banco-de-dados02.pdf` (UNESP, Banco de Dados II). Build an app that other people use, on top of the database designed in BD1 (Grupo L, Hunter × Hunter).
+Academic reference for UNESP Banco de Dados II (`trabalho-banco-de-dados02.pdf`): build an application on top of the Hunter × Hunter database designed in BD1 (Grupo L).
 
 ## Requirements
 
-| # | Requirement | In practice |
+| # | Requirement | Implementation |
 |---|---|---|
-| R1 | Web/mobile/desktop app connected to a cloud database | PostgreSQL on Neon (≥ 15) |
-| R2 | Show data from queries with joins and conditions | No per-table `SELECT *` screens |
-| R3 | A real reason to exist | Hunter Association registry: look up hunters and their Nen |
-| R4 | One theme: **(A)** statistical dashboard or **(B)** complex searches made simple **plus inserting data** | **B** (Node.js) |
-| R5 | Hosted | Render |
+| R1 | App connected to a cloud database | PostgreSQL ≥ 15 on Neon |
+| R2 | Queries with joins and conditions | Domain queries only; no per-table `SELECT *` screens |
+| R3 | Practical purpose | Hunter Association registry to search, inspect, and register hunters and their Nen |
+| R4 | Theme A (statistical dashboard) or Theme B (complex search + data insertion) | **Theme B** (Node.js): multi-filter hunter search and token-protected character registration |
+| R5 | Hosted online | Vercel (frontend) and Render (backend) |
 
 ## Deliverables
 
-- GitHub repository link.
-- Live app link.
-- Built on the BD1 database, no rework.
+- GitHub repository URL.
+- Live application URL.
+- Built directly on the BD1 relational model (translated to English, structure preserved).
 
-## Grading
+## Grading criteria
 
 1. Requirements met.
 2. Database integration.
-3. Use of the database to serve the app's needs.
-4. Recommended technologies (Streamlit, Node.js, Express, Render, Neon) or equivalents.
+3. Effective use of the database to serve the application.
+4. Recommended stack (Node.js, Express, Render, Neon, or equivalents).
 5. User experience and usefulness.
-
-## Known gap
-
-Theme B asks for user insertion. The MVP has none (data is added by SQL scripts); a registration screen is left to the team. Accepted risk.
-
-## To confirm with the professor
-
-- Does a hunter registry meet R3?
-- Is insertion through SQL scripts acceptable, or is a registration screen required?
-- Does renaming the BD1 schema to English (same structure) count as building on BD1?

@@ -1,18 +1,31 @@
 # Styling
 
-- **Visual source of truth:** the prototype ([Associação Hunter — App](https://claude.ai/artifact/Kvr1UQJ2FSK5Vez5ENMXKC)), board "Sistema visual" for tokens. It wins over older notes.
-- **Tailwind utilities by default.** Tokens live in `frontend/app/theme.css` (`@theme`). Tailwind's default palette and breakpoints are removed: only project colors (`bg-ink`, `text-accent`, `border-line`…) exist. Other default scales (text, shadow, spacing…) remain next to the project tokens; prefer the project ones.
-- **One breakpoint:** `desktop:` (≥ 1024 px). Write mobile first.
-- **Form controls use 16 px text on mobile** (`text-base`): iOS zooms in on a focused control with smaller text.
-- **Focus ring: gray.** 2 px `ink-subtle` (global `:focus-visible`), `on-ink-muted` over `ink`. Red (`accent`) means an error, so a red ring on a focused field reads as one. Deviates from the prototype's red focus (user's call).
-- **`clsx` for conditional classes.** Prettier sorts the classes inside `clsx(...)` too (`tailwindFunctions`).
-- **CSS Modules are valid for keyframe animations** (multi-step `@keyframes`, staggered delays, `prefers-reduced-motion`). Tailwind keeps layout, color and type; the module keeps only the animation. Read tokens with `var(--color-*)`, never hex. Example: `frontend/components/LoadingIndicator.module.css`.
-  - Module rules are unlayered, so they beat any Tailwind utility on the same element: keep sizes and radii in Tailwind.
-  - A delay that changes per breakpoint goes in a Tailwind arbitrary property (`[--delay:0.3s] desktop:[--delay:0s]`), read by the module as `var(--delay)`. Example: `frontend/components/results/ResultsSkeleton.tsx`.
-- **Line height:** text inherits 1.5; the prototype renders `normal`. Where a height must match the prototype (the chips: 25/26 px, like their skeleton), set `leading-*`.
-- **Buttons:** `buttonClassName({ variant, size })` in `frontend/components/Button.tsx` is the one recipe. Color utilities (`border-*`, `text-*`) live on each variant rather than the base so two utilities on the same property never race. A link styled as a button is a `ButtonLink`, never a `<button>` inside `<a>`.
-- **Section title, label chip, icon box:** reuse `SectionHeading`, `Tag` and `IconTile` (`frontend/components/`) before styling a new one.
-- **`<meter>` bars** (`frontend/components/sheet/NenStatus.tsx`): `appearance-none` plus `[&::-webkit-meter-bar]`, `[&::-webkit-meter-optimum-value]` and `[&::-moz-meter-bar]`, with `bg-none` to clear Chrome's default gradient.
-- **Dot patterns:** `halftone` (portrait placeholder), `skeleton` (loading blocks) and `dotted-scrollbar` (the sheet's middle column) are `@utility` in `theme.css`. The scrollbar styles `::-webkit-scrollbar` and falls back to `scrollbar-color` only where that selector is unsupported: Chrome 121+ ignores the pseudo-elements once `scrollbar-color` is set.
-- **`Disclosure`** (`frontend/components/Disclosure.tsx`): a `<details>` animated with `details-content:` and `transition-discrete`. Animating to `auto` needs `interpolate-size: allow-keywords`, set once on `:root` in `globals.css` (Tailwind has no utility for it). Safari has `::details-content` but not `interpolate-size`: it opens without animating. The caller styles the `summary` and its arrow (`group-open:rotate-180`).
-- **Stretched link** (a whole card as one link): the card is `relative isolate`, the link gets `after:absolute after:inset-0`, controls that must stay clickable get `relative z-10`, decoration behind the text gets `-z-10`. Leave every element between the card and the link unpositioned, or the link covers only that element.
+Visual source of truth: the [Associação Hunter — App](https://claude.ai/artifact/Kvr1UQJ2FSK5Vez5ENMXKC) prototype (board "Sistema visual" for tokens).
+
+## Tokens and Tailwind
+
+- **Tailwind utilities by default.** Design tokens live in `frontend/app/theme.css` (`@theme`).
+- **Custom palette and breakpoints only.** Tailwind's default colors and breakpoints are disabled; use project tokens (`bg-ink`, `text-accent`, `border-line`, etc.). Other default scales (spacing, text, shadow) remain available, though project tokens take precedence.
+- **Single breakpoint:** `desktop:` (≥ 1024 px). Style mobile first.
+- **Conditional classes:** use `clsx`. Prettier sorts classes inside `clsx(...)` via `tailwindFunctions`.
+
+## Typography, inputs, and focus
+
+- **Mobile inputs use `text-base` (16 px):** prevents iOS Safari from auto-zooming on focus.
+- **Gray focus ring:** 2 px `ink-subtle` (global `:focus-visible`), or `on-ink-muted` on dark `ink` surfaces. Red (`accent`) is reserved exclusively for errors (intentional override of the prototype's red focus).
+- **Line height:** body text inherits `1.5`, whereas the prototype renders `normal`. Set an explicit `leading-*` where heights must match the prototype (e.g., filter chips at 25/26 px to align with their skeletons).
+
+## CSS Modules and custom utilities
+
+- **CSS Modules for animations only:** use for multi-step `@keyframes`, staggered delays, and `prefers-reduced-motion` (e.g., `frontend/components/LoadingIndicator.module.css`). Keep layout, colors, and typography in Tailwind, and read colors via `var(--color-*)` rather than hex values.
+- **Unlayered specificity:** CSS Module rules beat Tailwind utilities on the same element, so keep sizes and radii in Tailwind.
+- **Breakpoint-dependent animation delays:** pass via Tailwind arbitrary properties (`[--delay:0.3s] desktop:[--delay:0s]`) and read `var(--delay)` in the module (e.g., `frontend/components/results/ResultsSkeleton.tsx`).
+- **Dot patterns (`@utility` in `theme.css`):** `halftone` (portrait placeholder), `skeleton` (loading blocks), and `dotted-scrollbar` (sheet middle column). `dotted-scrollbar` styles `::-webkit-scrollbar` and applies `scrollbar-color` only when WebKit scrollbar pseudo-elements are unsupported (Chrome 121+ ignores `::-webkit-scrollbar` if `scrollbar-color` is set).
+
+## Component patterns
+
+- **Buttons:** use `buttonClassName({ variant, size })` from `frontend/components/Button.tsx`. Color utilities (`border-*`, `text-*`) belong on each variant rather than the base class so utilities on the same property never race. Use `ButtonLink` for links styled as buttons (never `<button>` inside `<a>`).
+- **Shared primitives:** reuse `SectionHeading`, `Tag`, and `IconTile` from `frontend/components/` before creating new styles.
+- **`<meter>` bars (`frontend/components/sheet/NenStatus.tsx`):** combine `appearance-none` with `[&::-webkit-meter-bar]`, `[&::-webkit-meter-optimum-value]`, `[&::-moz-meter-bar]`, and `bg-none` (clears Chrome's default gradient).
+- **`Disclosure` (`frontend/components/Disclosure.tsx`):** `<details>` animated with `details-content:` and `transition-discrete`. Animating to `auto` relies on `interpolate-size: allow-keywords` set on `:root` in `globals.css` (Safari supports `::details-content` without `interpolate-size`, so it opens cleanly without animation). Callers style `<summary>` and its arrow (`group-open:rotate-180`).
+- **Stretched link (full-card click target):** give the card `relative isolate`, the primary link `after:absolute after:inset-0`, interactive controls inside it `relative z-10`, and background decoration `-z-10`. Keep elements between the card and the link unpositioned so the pseudo-element spans the entire card.
