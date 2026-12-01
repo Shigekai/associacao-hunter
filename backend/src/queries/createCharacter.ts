@@ -1,5 +1,15 @@
-import { pool } from '../database.js';
+import { Binary } from 'mongodb';
+import { getDb } from '../database.js';
 import type { CreateCharacterInput, RegistrationCatalogs } from '../schemas/character.js';
+import type {
+  AffiliationDoc,
+  ArcDoc,
+  CharacterDoc,
+  CharacterPortraitDoc,
+  CounterDoc,
+  LocationDoc,
+  NenCategoryDoc,
+} from '../seed.js';
 import type { Portrait } from './portraits.js';
 
 export type RegistrationConflicts = {
@@ -8,18 +18,19 @@ export type RegistrationConflicts = {
 };
 
 export async function findRegistrationCatalogs(): Promise<RegistrationCatalogs> {
+  const db = await getDb();
   const [locations, affiliations, categories, arcs] = await Promise.all([
-    pool.query<{ id: number }>('SELECT id FROM locations'),
-    pool.query<{ id: number }>('SELECT id FROM affiliations'),
-    pool.query<{ id: number }>('SELECT id FROM nen_categories'),
-    pool.query<{ id: number; startChapter: number }>('SELECT id, start_chapter AS "startChapter" FROM arcs'),
+    db.collection<LocationDoc>('locations').find({}, { projection: { _id: 1 } }).toArray(),
+    db.collection<AffiliationDoc>('affiliations').find({}, { projection: { _id: 1 } }).toArray(),
+    db.collection<NenCategoryDoc>('nen_categories').find({}, { projection: { _id: 1 } }).toArray(),
+    db.collection<ArcDoc>('arcs').find({}, { projection: { _id: 1, startChapter: 1 } }).toArray(),
   ]);
 
   return {
-    locationIds: new Set(locations.rows.map((row) => row.id)),
-    affiliationIds: new Set(affiliations.rows.map((row) => row.id)),
-    categoryIds: new Set(categories.rows.map((row) => row.id)),
-    arcStartChapters: new Map(arcs.rows.map((row) => [row.id, row.startChapter])),
+    locationIds: new Set(locations.map((doc) => doc._id)),
+    affiliationIds: new Set(affiliations.map((doc) => doc._id)),
+    categoryIds: new Set(categories.map((doc) => doc._id)),
+    arcStartChapters: new Map(arcs.map((doc) => [doc._id, doc.startChapter])),
   };
 }
 
@@ -28,142 +39,92 @@ export async function findRegistrationConflicts(
   lastName: string | null,
   abilityNames: string[],
 ): Promise<RegistrationConflicts> {
-  const { rows } = await pool.query<RegistrationConflicts>(
-    `
-    SELECT
-      EXISTS (
-        SELECT 1
-        FROM characters
-        WHERE first_name = $1 AND last_name IS NOT DISTINCT FROM $2
-      ) AS "characterExists",
-      ARRAY(
-        SELECT name
-        FROM abilities
-        WHERE name = ANY($3::text[])
-      ) AS "existingAbilities"
-    `,
-    [firstName, lastName, abilityNames],
-  );
-  return rows[0];
+  const db = await getDb();
+  const [existingCharacter, charactersWithAbilities] = await Promise.all([
+    db
+      .collection<CharacterDoc>('characters')
+      .findOne({ firstName, lastName }, { projection: { _id: 1 } }),
+    abilityNames.length > 0
+      ? db
+          .collection<CharacterDoc>('characters')
+          .find({ 'abilities.name': { $in: abilityNames } }, { projection: { 'abilities.name': 1 } })
+          .toArray()
+      : Promise.resolve([]),
+  ]);
+
+  const requestedNames = new Set(abilityNames);
+  const existingAbilities = charactersWithAbilities
+    .flatMap((c) => c.abilities.map((a) => a.name))
+    .filter((name) => requestedNames.has(name));
+
+  return {
+    characterExists: existingCharacter !== null,
+    existingAbilities,
+  };
 }
 
-export async function insertCharacter(data: CreateCharacterInput, portrait: Portrait | null): Promise<number> {
-  const client = await pool.connect();
-  let destroyClient = false;
-  try {
-    await client.query('BEGIN');
+async function nextCharacterId(): Promise<number> {
+  const db = await getDb();
+  const counter = await db.collection<CounterDoc>('counters').findOneAndUpdate(
+    { _id: 'characters' },
+    { $inc: { seq: 1 } },
+    { returnDocument: 'after', upsert: true },
+  );
+  return counter!.seq;
+}
 
-    const { rows: characterRows } = await client.query<{ id: number }>(
-      `
-      INSERT INTO characters (first_name, last_name, birth_date, sex, is_alive, birthplace_id)
-      VALUES ($1, $2, $3, $4, $5, $6)
-      RETURNING id
-      `,
-      [data.firstName, data.lastName, data.birthDate, data.sex, data.isAlive, data.birthplaceId],
-    );
-    const characterId = characterRows[0].id;
+export async function insertCharacter(
+  data: CreateCharacterInput,
+  portrait: Portrait | null,
+): Promise<number> {
+  const db = await getDb();
+  const characterId = await nextCharacterId();
 
-    if (portrait) {
-      await client.query(
-        'INSERT INTO character_portraits (character_id, content, mime_type) VALUES ($1, $2, $3)',
-        [characterId, portrait.content, portrait.mimeType],
-      );
-    }
+  const characterDoc: CharacterDoc = {
+    _id: characterId,
+    firstName: data.firstName,
+    lastName: data.lastName,
+    nicknames: data.nicknames,
+    birthDate: data.birthDate,
+    sex: data.sex,
+    isAlive: data.isAlive,
+    birthplaceId: data.birthplaceId,
+    nenCategories: data.nenCategories,
+    affiliations: data.affiliations,
+    arcIds: data.arcIds,
+    abilities: data.abilities.map((ability) => ({
+      name: ability.name,
+      description: ability.description,
+      debutArcId: ability.debutArcId,
+      isNen: ability.isNen,
+      hatsuType: ability.isNen ? ability.hatsuType : null,
+      auraCost: ability.isNen ? ability.auraCost : null,
+      categoryIds: ability.isNen ? ability.categoryIds : [],
+      conditions: ability.isNen ? ability.conditions : [],
+    })),
+    items: data.items.map((item) => ({
+      name: item.name,
+      description: item.description,
+      isNen: item.isNen,
+      conjuredBy: item.conjuredByIndex !== null ? data.abilities[item.conjuredByIndex].name : null,
+      debutArcId: item.debutArcId,
+    })),
+  };
 
-    for (const nickname of data.nicknames) {
-      await client.query('INSERT INTO character_nicknames (character_id, nickname) VALUES ($1, $2)', [
-        characterId,
-        nickname,
-      ]);
-    }
+  await db.collection<CharacterDoc>('characters').insertOne(characterDoc);
 
-    for (const category of data.nenCategories) {
-      await client.query(
-        'INSERT INTO character_nen_categories (character_id, category_id, affinity_type) VALUES ($1, $2, $3)',
-        [characterId, category.categoryId, category.affinityType],
-      );
-    }
-
-    for (const affiliation of data.affiliations) {
-      await client.query(
-        `
-        INSERT INTO affiliation_members (character_id, affiliation_id, role, joined_arc_id, left_arc_id)
-        VALUES ($1, $2, $3, $4, $5)
-        `,
-        [characterId, affiliation.affiliationId, affiliation.role, affiliation.joinedArcId, affiliation.leftArcId],
-      );
-    }
-
-    for (const arcId of data.arcIds) {
-      await client.query('INSERT INTO character_arcs (character_id, arc_id) VALUES ($1, $2)', [characterId, arcId]);
-    }
-
-    const abilityIds: number[] = [];
-    for (const ability of data.abilities) {
-      const { rows: abilityRows } = await client.query<{ id: number }>(
-        'INSERT INTO abilities (name, description, owner_id) VALUES ($1, $2, $3) RETURNING id',
-        [ability.name, ability.description, characterId],
-      );
-      const abilityId = abilityRows[0].id;
-      abilityIds.push(abilityId);
-
-      if (ability.debutArcId !== null) {
-        await client.query('INSERT INTO ability_arcs (ability_id, arc_id) VALUES ($1, $2)', [
-          abilityId,
-          ability.debutArcId,
-        ]);
-      }
-
-      if (ability.isNen) {
-        await client.query('INSERT INTO nen_abilities (ability_id, hatsu_type, aura_cost) VALUES ($1, $2, $3)', [
-          abilityId,
-          ability.hatsuType,
-          ability.auraCost,
-        ]);
-
-        for (const categoryId of ability.categoryIds) {
-          await client.query('INSERT INTO nen_ability_categories (nen_ability_id, category_id) VALUES ($1, $2)', [
-            abilityId,
-            categoryId,
-          ]);
-        }
-
-        for (const condition of ability.conditions) {
-          await client.query(
-            'INSERT INTO nen_conditions (description, type, nen_ability_id) VALUES ($1, $2, $3)',
-            [condition.description, condition.type, abilityId],
-          );
-        }
-      }
-    }
-
-    for (const item of data.items) {
-      const conjuredById = item.conjuredByIndex !== null ? abilityIds[item.conjuredByIndex] : null;
-      const { rows: itemRows } = await client.query<{ id: number }>(
-        `
-        INSERT INTO items (name, description, is_nen, owner_id, conjured_by_id)
-        VALUES ($1, $2, $3, $4, $5)
-        RETURNING id
-        `,
-        [item.name, item.description, item.isNen, characterId, conjuredById],
-      );
-      const itemId = itemRows[0].id;
-
-      if (item.debutArcId !== null) {
-        await client.query('INSERT INTO item_arcs (item_id, arc_id) VALUES ($1, $2)', [itemId, item.debutArcId]);
-      }
-    }
-
-    await client.query('COMMIT');
-    return characterId;
-  } catch (error) {
+  if (portrait) {
     try {
-      await client.query('ROLLBACK');
-    } catch {
-      destroyClient = true;
+      await db.collection<CharacterPortraitDoc>('character_portraits').insertOne({
+        _id: characterId,
+        content: new Binary(portrait.content),
+        mimeType: portrait.mimeType as CharacterPortraitDoc['mimeType'],
+      });
+    } catch (error) {
+      await db.collection<CharacterDoc>('characters').deleteOne({ _id: characterId });
+      throw error;
     }
-    throw error;
-  } finally {
-    client.release(destroyClient);
   }
+
+  return characterId;
 }

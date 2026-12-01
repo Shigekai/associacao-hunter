@@ -2,7 +2,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { app } from '../src/app.js';
 import type { CharacterSummary } from '../src/queries/characters.js';
-import { inRolledBackTransaction } from './mocks/database.js';
+import { withDatabaseCleanup } from './mocks/database.js';
 import { affiliationIds, arcIds, categoryIds, characters } from './mocks/seed.js';
 
 const allFirstNames = characters.map(({ firstName }) => firstName);
@@ -115,8 +115,22 @@ describe('GET /characters', () => {
   });
 
   it('marks a character without a portrait', async () => {
-    await inRolledBackTransaction(async (client) => {
-      await client.query(`INSERT INTO characters (first_name) VALUES ('Teste')`);
+    await withDatabaseCleanup(async (database) => {
+      await database.collection('characters').insertOne({
+        _id: 100,
+        firstName: 'Teste',
+        lastName: null,
+        nicknames: [],
+        birthDate: null,
+        sex: null,
+        isAlive: true,
+        birthplaceId: null,
+        nenCategories: [],
+        affiliations: [],
+        arcIds: [],
+        abilities: [],
+        items: [],
+      });
 
       expect((await findListed('Teste')).hasPortrait).toBe(false);
     });

@@ -1,4 +1,5 @@
-import { pool } from '../database.js';
+import { getDb } from '../database.js';
+import type { ArcDoc } from '../seed.js';
 
 export type Arc = {
   id: number;
@@ -7,11 +8,11 @@ export type Arc = {
   endChapter: number | null;
 };
 
-export async function findArcs() {
-  const { rows } = await pool.query<Arc>(`
-    SELECT id, name, start_chapter AS "startChapter", end_chapter AS "endChapter"
-    FROM arcs
-    ORDER BY start_chapter, id
-  `);
-  return rows;
+export async function findArcs(): Promise<Arc[]> {
+  const db = await getDb();
+  return db
+    .collection<ArcDoc>('arcs')
+    .find({}, { projection: { _id: 0, id: '$_id', name: 1, startChapter: 1, endChapter: 1 } })
+    .sort({ startChapter: 1, _id: 1 })
+    .toArray() as unknown as Promise<Arc[]>;
 }

@@ -1,4 +1,4 @@
 import { afterAll } from 'vitest';
-import { pool } from '../src/database.js';
+import { closeDatabase } from '../src/database.js';
 
-afterAll(() => pool.end());
+afterAll(() => closeDatabase());

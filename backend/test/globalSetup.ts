@@ -1,7 +1,5 @@
-import { readFile } from 'node:fs/promises';
-import { Client } from 'pg';
-
-const sqlFiles = ['schema.sql', 'seed.sql', 'portraits.sql'];
+import { MongoClient } from 'mongodb';
+import { seedDatabase } from '../src/seed.js';
 
 export async function setup() {
   const databaseUrl = new URL(process.env.TEST_DATABASE_URL!);
@@ -11,25 +9,13 @@ export async function setup() {
     throw new Error(`TEST_DATABASE_URL must name a database ending in _test, got "${databaseName}"`);
   }
 
-  const maintenanceUrl = new URL(databaseUrl);
-  maintenanceUrl.pathname = '/postgres';
-  const admin = new Client({ connectionString: maintenanceUrl.href });
-  await admin.connect();
-  try {
-    const name = admin.escapeIdentifier(databaseName);
-    await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
-    await admin.query(`CREATE DATABASE ${name}`);
-  } finally {
-    await admin.end();
-  }
-
-  const client = new Client({ connectionString: databaseUrl.href });
+  const client = new MongoClient(databaseUrl.href, { serverSelectionTimeoutMS: 5000 });
   await client.connect();
   try {
-    for (const file of sqlFiles) {
-      await client.query(await readFile(new URL(`../../database/${file}`, import.meta.url), 'utf8'));
-    }
+    const db = client.db(databaseName);
+    await db.dropDatabase();
+    await seedDatabase(db);
   } finally {
-    await client.end();
+    await client.close();
   }
 }

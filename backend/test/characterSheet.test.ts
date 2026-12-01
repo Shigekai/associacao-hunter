@@ -2,7 +2,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { app } from '../src/app.js';
 import type { CharacterSheet } from '../src/queries/characterSheet.js';
-import { inRolledBackTransaction } from './mocks/database.js';
+import { withDatabaseCleanup } from './mocks/database.js';
 import { characterIds } from './mocks/seed.js';
 
 const gonSheet: CharacterSheet = {
@@ -193,10 +193,24 @@ describe('GET /characters/:characterId', () => {
   });
 
   it('marks a character without a portrait', async () => {
-    await inRolledBackTransaction(async (client) => {
-      const { rows } = await client.query(`INSERT INTO characters (first_name) VALUES ('Teste') RETURNING id`);
+    await withDatabaseCleanup(async (database) => {
+      await database.collection('characters').insertOne({
+        _id: 100,
+        firstName: 'Teste',
+        lastName: null,
+        nicknames: [],
+        birthDate: null,
+        sex: null,
+        isAlive: true,
+        birthplaceId: null,
+        nenCategories: [],
+        affiliations: [],
+        arcIds: [],
+        abilities: [],
+        items: [],
+      });
 
-      const response = await request(app).get(`/characters/${rows[0].id}`);
+      const response = await request(app).get('/characters/100');
 
       expect(response.status).toBe(200);
       expect(response.body.character.hasPortrait).toBe(false);

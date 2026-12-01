@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { app } from '../src/app.js';
-import { inRolledBackTransaction } from './mocks/database.js';
+import { withDatabaseCleanup } from './mocks/database.js';
 import { characterIds } from './mocks/seed.js';
 
 const gonPortraitPath = `/characters/${characterIds['Gon']}/portrait`;
@@ -30,11 +30,25 @@ describe('GET /characters/:characterId/portrait', () => {
   });
 
   it('answers 404 for a character without a portrait', async () => {
-    await inRolledBackTransaction(async (client) => {
-      const { rows } = await client.query(`INSERT INTO characters (first_name) VALUES ('Teste') RETURNING id`);
-      expect((await request(app).get(`/characters/${rows[0].id}`)).status).toBe(200);
+    await withDatabaseCleanup(async (database) => {
+      await database.collection('characters').insertOne({
+        _id: 100,
+        firstName: 'Teste',
+        lastName: null,
+        nicknames: [],
+        birthDate: null,
+        sex: null,
+        isAlive: true,
+        birthplaceId: null,
+        nenCategories: [],
+        affiliations: [],
+        arcIds: [],
+        abilities: [],
+        items: [],
+      });
+      expect((await request(app).get('/characters/100')).status).toBe(200);
 
-      const response = await request(app).get(`/characters/${rows[0].id}/portrait`);
+      const response = await request(app).get('/characters/100/portrait');
 
       expect(response.status).toBe(404);
       expect(response.body).toEqual({ error: 'Retrato não encontrado' });

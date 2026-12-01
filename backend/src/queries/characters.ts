@@ -1,4 +1,5 @@
-import { pool } from '../database.js';
+import { getDb } from '../database.js';
+import type { AffiliationDoc, ArcDoc, CharacterDoc, LocationDoc, NenCategoryDoc } from '../seed.js';
 
 export type CharacterSummary = {
   id: number;
@@ -21,102 +22,167 @@ export type CharacterFilters = {
   affiliationId: number | null;
 };
 
-// Seal rule shared by the list and the sheet: an active member of the Hunter Association. Needs `characters c`.
-export const isLicensedHunterSql = `
-  EXISTS (
-    SELECT 1
-    FROM affiliation_members am
-    JOIN affiliations af ON af.id = am.affiliation_id
-    WHERE am.character_id = c.id
-      AND af.name = 'Associação Hunter'
-      AND am.left_arc_id IS NULL
-  )`;
+const ptBrCollator = new Intl.Collator('pt-BR');
 
-export const hasPortraitSql = `
-  EXISTS (
-    SELECT 1
-    FROM character_portraits cp
-    WHERE cp.character_id = c.id
-  )`;
-
-// Backslash is LIKE's default escape: the search term matches literally, so '%' is not "everything".
-function containsPattern(term: string) {
-  return `%${term.replace(/[\\%_]/g, '\\$&')}%`;
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-export async function findCharacters({ name, arcId, categoryId, affiliationId }: CharacterFilters) {
-  const { rows } = await pool.query<CharacterSummary>(
-    `
-    SELECT
-      c.id,
-      c.first_name AS "firstName",
-      c.last_name AS "lastName",
-      c.birth_date AS "birthDate",
-      c.sex,
-      birthplace.name AS birthplace,
-      (
-        SELECT nc.name
-        FROM character_nen_categories cnc
-        JOIN nen_categories nc ON nc.id = cnc.category_id
-        WHERE cnc.character_id = c.id AND cnc.affinity_type = 'Principal'
-        ORDER BY nc.id
-        LIMIT 1
-      ) AS "nenCategory",
-      ARRAY(
-        SELECT af.name
-        FROM affiliation_members am
-        JOIN affiliations af ON af.id = am.affiliation_id
-        JOIN arcs joined_arc ON joined_arc.id = am.joined_arc_id
-        WHERE am.character_id = c.id AND am.left_arc_id IS NULL
-        ORDER BY joined_arc.start_chapter, af.name
-      ) AS affiliations,
-      ARRAY(
-        SELECT a.name
-        FROM abilities a
-        JOIN nen_abilities na ON na.ability_id = a.id
-        WHERE a.owner_id = c.id
-        ORDER BY a.name
-      ) AS hatsus,
-      ${isLicensedHunterSql} AS "isLicensedHunter",
-      ${hasPortraitSql} AS "hasPortrait"
-    FROM characters c
-    LEFT JOIN locations birthplace ON birthplace.id = c.birthplace_id
-    WHERE ($1::text IS NULL
-        OR concat_ws(' ', c.first_name, c.last_name) ILIKE $1
-        OR EXISTS (
-          SELECT 1
-          FROM character_nicknames cn
-          WHERE cn.character_id = c.id AND cn.nickname ILIKE $1
-        ))
-      AND ($2::int IS NULL
-        OR EXISTS (
-          SELECT 1
-          FROM character_arcs ca
-          WHERE ca.character_id = c.id AND ca.arc_id = $2
-        ))
-      AND ($3::int IS NULL
-        OR EXISTS (
-          SELECT 1
-          FROM character_nen_categories cnc
-          WHERE cnc.character_id = c.id AND cnc.category_id = $3
-        ))
-      AND ($4::int IS NULL
-        OR EXISTS (
-          SELECT 1
-          FROM affiliation_members am
-          JOIN arcs joined_arc ON joined_arc.id = am.joined_arc_id
-          LEFT JOIN arcs left_arc ON left_arc.id = am.left_arc_id
-          LEFT JOIN arcs target_arc ON target_arc.id = $2
-          WHERE am.character_id = c.id
-            AND am.affiliation_id = $4
-            -- With an arc, membership must cover it; leaving during the arc still counts.
-            AND ($2::int IS NULL
-              OR (joined_arc.start_chapter <= target_arc.start_chapter
-                AND (left_arc.id IS NULL OR left_arc.start_chapter >= target_arc.start_chapter)))
-        ))
-    ORDER BY c.first_name, c.last_name
-    `,
-    [name === null ? null : containsPattern(name), arcId, categoryId, affiliationId],
+export async function findCharacters({
+  name,
+  arcId,
+  categoryId,
+  affiliationId,
+}: CharacterFilters): Promise<CharacterSummary[]> {
+  const db = await getDb();
+  const [locations, arcs, nenCategories, affiliations] = await Promise.all([
+    db.collection<LocationDoc>('locations').find().toArray(),
+    db.collection<ArcDoc>('arcs').find().toArray(),
+    db.collection<NenCategoryDoc>('nen_categories').find().toArray(),
+    db.collection<AffiliationDoc>('affiliations').find().toArray(),
+  ]);
+
+  const locationMap = new Map(locations.map((l) => [l._id, l.name]));
+  const arcMap = new Map(arcs.map((a) => [a._id, a]));
+  const categoryMap = new Map(nenCategories.map((c) => [c._id, c.name]));
+  const affiliationMap = new Map(affiliations.map((a) => [a._id, a]));
+
+  const pipeline: Record<string, unknown>[] = [];
+
+  if (name !== null) {
+    const regex = new RegExp(escapeRegExp(name), 'i');
+    pipeline.push({
+      $addFields: {
+        _fullName: {
+          $cond: [
+            { $ne: ['$lastName', null] },
+            { $concat: ['$firstName', ' ', '$lastName'] },
+            '$firstName',
+          ],
+        },
+      },
+    });
+    pipeline.push({
+      $match: {
+        $or: [{ _fullName: regex }, { nicknames: regex }],
+      },
+    });
+  }
+
+  const match: Record<string, unknown> = {};
+  if (arcId !== null) {
+    match.arcIds = arcId;
+  }
+  if (categoryId !== null) {
+    match['nenCategories.categoryId'] = categoryId;
+  }
+  if (affiliationId !== null) {
+    if (arcId === null) {
+      match['affiliations.affiliationId'] = affiliationId;
+    } else {
+      const targetArc = arcMap.get(arcId);
+      if (!targetArc) {
+        return [];
+      }
+      const validJoinedArcIds = arcs
+        .filter((a) => a.startChapter <= targetArc.startChapter)
+        .map((a) => a._id);
+      const validLeftArcIds = arcs
+        .filter((a) => a.startChapter >= targetArc.startChapter)
+        .map((a) => a._id);
+
+      match.affiliations = {
+        $elemMatch: {
+          affiliationId,
+          joinedArcId: { $in: validJoinedArcIds },
+          $or: [{ leftArcId: null }, { leftArcId: { $in: validLeftArcIds } }],
+        },
+      };
+    }
+  }
+
+  if (Object.keys(match).length > 0) {
+    pipeline.push({ $match: match });
+  }
+
+  pipeline.push(
+    { $sort: { firstName: 1, lastName: 1 } },
+    {
+      $lookup: {
+        from: 'character_portraits',
+        let: { charId: '$_id' },
+        pipeline: [
+          { $match: { $expr: { $eq: ['$_id', '$$charId'] } } },
+          { $project: { _id: 1 } },
+        ],
+        as: '_portraitDocs',
+      },
+    },
+    {
+      $addFields: {
+        hasPortrait: { $gt: [{ $size: '$_portraitDocs' }, 0] },
+      },
+    },
+    { $project: { _portraitDocs: 0, _fullName: 0 } },
   );
-  return rows;
+
+  const docs = await db
+    .collection<CharacterDoc>('characters')
+    .aggregate<CharacterDoc & { hasPortrait: boolean }>(pipeline)
+    .toArray();
+
+  docs.sort((a, b) => {
+    const first = ptBrCollator.compare(a.firstName, b.firstName);
+    if (first !== 0) {
+      return first;
+    }
+    if (a.lastName === null && b.lastName === null) {
+      return 0;
+    }
+    if (a.lastName === null) {
+      return 1;
+    }
+    if (b.lastName === null) {
+      return -1;
+    }
+    return ptBrCollator.compare(a.lastName, b.lastName);
+  });
+
+  return docs.map((doc) => {
+    const principal = [...doc.nenCategories]
+      .filter((c) => c.affinityType === 'Principal')
+      .sort((a, b) => a.categoryId - b.categoryId)[0];
+
+    const activeAffiliations = doc.affiliations
+      .filter((m) => m.leftArcId === null)
+      .map((m) => ({
+        name: affiliationMap.get(m.affiliationId)?.name ?? '',
+        startChapter: arcMap.get(m.joinedArcId)?.startChapter ?? 0,
+      }))
+      .sort((a, b) => a.startChapter - b.startChapter || ptBrCollator.compare(a.name, b.name))
+      .map((a) => a.name);
+
+    const hatsus = doc.abilities
+      .filter((a) => a.isNen)
+      .map((a) => a.name)
+      .sort(ptBrCollator.compare);
+
+    const isLicensedHunter = doc.affiliations.some(
+      (m) => affiliationMap.get(m.affiliationId)?.name === 'Associação Hunter' && m.leftArcId === null,
+    );
+
+    return {
+      id: doc._id,
+      firstName: doc.firstName,
+      lastName: doc.lastName,
+      birthDate: doc.birthDate,
+      sex: doc.sex,
+      birthplace: doc.birthplaceId !== null ? (locationMap.get(doc.birthplaceId) ?? null) : null,
+      nenCategory: principal ? (categoryMap.get(principal.categoryId) ?? null) : null,
+      affiliations: activeAffiliations,
+      hatsus,
+      isLicensedHunter,
+      hasPortrait: doc.hasPortrait,
+    };
+  });
 }

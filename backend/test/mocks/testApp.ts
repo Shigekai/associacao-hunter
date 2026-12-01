@@ -4,8 +4,8 @@ import { errorHandler } from '../../src/middlewares/errorHandler.js';
 import { requireToken } from '../../src/middlewares/requireToken.js';
 import { validateIds } from '../../src/middlewares/validateIds.js';
 
-function databaseError(code: string, constraint: string) {
-  return Object.assign(new Error(`pg error ${code}`), { code, constraint });
+function mongoError(code: number, keyPattern?: Record<string, unknown>) {
+  return Object.assign(new Error(`mongo error ${code}`), { code, keyPattern });
 }
 
 export const testApp = express();
@@ -26,20 +26,14 @@ testApp.get('/http-error', () => {
 testApp.get('/http-error-fields', () => {
   throw new HttpError(400, 'Dados inválidos', { firstName: 'Informe o nome' });
 });
-testApp.get('/pg-unique-character', () => {
-  throw databaseError('23505', 'characters_first_name_last_name_key');
+testApp.get('/mongo-unique-character', () => {
+  throw mongoError(11000, { firstName: 1, lastName: 1 });
 });
-testApp.get('/pg-unique-ability', () => {
-  throw databaseError('23505', 'abilities_name_key');
+testApp.get('/mongo-unique-ability', () => {
+  throw mongoError(11000, { 'abilities.name': 1 });
 });
-testApp.get('/pg-fk-birthplace', () => {
-  throw databaseError('23503', 'characters_birthplace_id_fkey');
-});
-testApp.get('/pg-fk-affiliation', () => {
-  throw databaseError('23503', 'affiliation_members_affiliation_id_fkey');
-});
-testApp.get('/pg-unmapped', () => {
-  throw databaseError('23505', 'unknown_internal_constraint');
+testApp.get('/mongo-unmapped', () => {
+  throw mongoError(11000, { unknownField: 1 });
 });
 testApp.get('/crash', () => {
   throw new Error('detalhe interno do banco');
