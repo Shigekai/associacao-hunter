@@ -71,3 +71,22 @@ Design challenges encountered while building the app: problem, options weighed, 
   1. Redirecting from a Server Action rejects the client promise with Next's redirect error, which Formik catches and swallows instead of letting Next navigate.
   2. Each Formik helper validates against the previous render's values, so firing two helpers in one event (e.g., setting a value then marking touched) validates stale data and overwrites the correct error state.
 - **Decision:** Execute the Server Action inside `startTransition`, call `unstable_rethrow` first in `catch`, drive pending UI from `isPending`, and perform a single Formik state update per user interaction (`setValues` or one entry-level `setFieldValue`).
+
+## A missing portraits table took down the results page
+
+The release reached `main` before the `character_portraits` table existed on Neon (the manual database step was still pending), and `/hunters` showed Next's "This page couldn't load" (React #441) while the search page kept working. The portrait had been built to degrade: the frontend picks database → static file → placeholder, and an image that fails to load becomes the placeholder. But that fallback lives in the image layer. Whether a portrait exists (`hasPortrait`) is an `EXISTS` subquery inside the search and sheet queries (`hasPortraitSql`, `backend/src/queries/characters.ts`), so a failure in optional data failed the essential query: `GET /characters` answered 500.
+
+Three gaps lined up:
+
+- **Coupling:** optional data computed in the same query as essential data. The fallback covered "no portrait" and "image failed to load", never "portrait storage unavailable".
+- **No error boundary on `/hunters`:** any failure of the list falls to the framework's generic error page (already accepted for "API down"); `/search` has its own `error.tsx` with retry.
+- **Schema changes outside the deploy:** Vercel and Render publish code from `main`, but the database only changes by hand. The required order (token on Render, then the table on Neon, then `main`) lived only in a spec checklist, and nothing stopped the code from going live first. Locally it never showed, because the local database had the table since the task that created it.
+
+Fixed on the spot by creating the table and loading the seeded portraits on Neon. Options for the architecture:
+
+- Read the portrait flags in a separate query that degrades to `false` (and logs) when it fails, so search and sheet no longer depend on it; or drop `hasPortrait` and let the frontend try the database route first and fall back on error (one extra request per card without a portrait).
+- An `error.tsx` on `/hunters` with retry, like `/search`.
+- Apply schema changes as part of the deploy (an idempotent script run on Render before the backend starts), or check the schema at boot and refuse to start, so Render keeps the previous version running.
+
+Decision: pending, for a follow-up task.
+
