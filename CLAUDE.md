@@ -8,7 +8,7 @@ Read the relevant guide before changing that area:
 
 | File | Read when |
 |---|---|
-| `docs/docs.md` | Writing or updating documentation, or considering code comments |
+| `docs/reference/documentation.md` | Writing or maintaining docs, or considering code comments |
 | `docs/naming.md` | Naming files, symbols, routes, database objects, or UI copy |
 | `docs/styling.md` | Styling UI, adding tokens, animations, or shared visual primitives |
 | `docs/testing.md` | Writing or mocking backend or frontend tests |
