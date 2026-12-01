@@ -43,7 +43,7 @@ export type AbilityValue = {
   debutArcId: string;
   isNen: boolean;
   hatsuType: string;
-  auraCost: string;
+  auraCost: number | '';
   categoryIds: string[];
   conditions: ConditionValue[];
 };

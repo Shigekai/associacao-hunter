@@ -147,13 +147,13 @@ function crossFieldIssues(
     if (!ability.isNen) {
       return;
     }
-    const auraCost = ability.auraCost.trim();
+    const { auraCost } = ability;
     if (auraCost === '') {
       issues.push({
         path: ['abilities', index, 'auraCost'],
         message: registerMessages.auraCostMissing,
       });
-    } else if (!/^[1-5]$/.test(auraCost)) {
+    } else if (!Number.isInteger(auraCost) || auraCost < 1 || auraCost > 5) {
       issues.push({
         path: ['abilities', index, 'auraCost'],
         message: registerMessages.auraCostRange,
@@ -283,7 +283,7 @@ export function createRegisterFormSchema(arcs: Arc[]) {
           debutArcId: z.string(),
           isNen: z.boolean(),
           hatsuType: z.string(),
-          auraCost: z.string(),
+          auraCost: z.union([z.number(), z.literal('')]),
           categoryIds: z.array(z.string()),
           conditions: z.array(
             z.object({ key, description: z.string(), type: z.string() }),
