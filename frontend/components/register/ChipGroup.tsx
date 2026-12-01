@@ -50,7 +50,7 @@ export function ChipGroup({
         {options.map((option) => (
           <label
             key={option.value}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-[1.5px] border-line bg-white px-3 text-note font-semibold text-ink-muted has-checked:border-ink has-checked:bg-field has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent desktop:min-h-9"
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-[1.5px] border-line bg-white px-3 text-note font-semibold text-ink-muted has-checked:border-ink has-checked:bg-field has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink-subtle desktop:min-h-9"
           >
             <input
               type="checkbox"

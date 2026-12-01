@@ -39,7 +39,7 @@ describe('createRegisterFormSchema', () => {
     };
     values.abilities[1] = {
       ...values.abilities[1],
-      auraCost: '7',
+      auraCost: 7,
       conditions: [{ ...newCondition(), description: 'Algo', type: '' }],
     };
     values.abilities[0] = { ...values.abilities[0], name: 'Palhaço Maluco' };
@@ -62,7 +62,7 @@ describe('createRegisterFormSchema', () => {
     values.abilities[1] = { ...values.abilities[1], auraCost: '' };
     values.abilities[0] = {
       ...values.abilities[0],
-      auraCost: '9',
+      auraCost: 9,
       conditions: [{ ...newCondition(), description: '', type: '' }],
     };
 

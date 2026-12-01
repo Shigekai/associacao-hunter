@@ -12,7 +12,7 @@ describe('formValuesToCharacterPayload', () => {
     values.abilities[0] = {
       ...values.abilities[0],
       hatsuType: 'Ataque',
-      auraCost: '2',
+      auraCost: 2,
     };
 
     expect(formValuesToCharacterPayload(values)).toEqual({

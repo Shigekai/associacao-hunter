@@ -30,7 +30,7 @@ export function buttonClassName({
     variant === 'primary' &&
       'gap-2.5 border-[1.5px] border-ink bg-white text-body font-extrabold tracking-caps-xs text-ink font-stretch-112% hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:border-ink-muted disabled:bg-ink-muted disabled:text-field',
     variant === 'light' &&
-      'gap-2.5 border-[1.5px] border-white bg-white text-body font-extrabold tracking-caps-xs text-ink font-stretch-112% hover:bg-field focus-visible:outline-accent-on-ink disabled:cursor-not-allowed disabled:border-ink-muted disabled:bg-ink-muted disabled:text-field',
+      'gap-2.5 border-[1.5px] border-white bg-white text-body font-extrabold tracking-caps-xs text-ink font-stretch-112% hover:bg-field focus-visible:outline-on-ink-muted disabled:cursor-not-allowed disabled:border-ink-muted disabled:bg-ink-muted disabled:text-field',
     variant === 'secondary' &&
       'gap-2 border-[1.5px] border-ink bg-transparent font-mono text-label font-semibold tracking-caps text-ink hover:bg-white',
     variant === 'outline' &&

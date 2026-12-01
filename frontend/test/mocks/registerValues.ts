@@ -21,7 +21,7 @@ export function filledValues(): RegisterFormValues {
     debutArcId: '4',
     isNen: true,
     hatsuType: 'Objeto materializado',
-    auraCost: '3',
+    auraCost: 3,
     categoryIds: ['2'],
     conditions: [
       { ...newCondition(), description: 'Girar a roleta', type: 'Gatilho' },

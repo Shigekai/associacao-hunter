@@ -138,6 +138,27 @@ describe('RegisterForm', () => {
     ).toBe('3');
   });
 
+  it('checks the aura cost as a number, in Portuguese', async () => {
+    const user = setup();
+    await user.click(
+      screen.getByRole('button', { name: 'Adicionar habilidade' }),
+    );
+    const ability = screen.getByRole('group', { name: 'Habilidade 1' });
+    await user.click(
+      within(ability).getByRole('checkbox', { name: 'É de Nen' }),
+    );
+    const auraCost = within(ability).getByRole('spinbutton');
+
+    await user.type(auraCost, '7');
+    await user.tab();
+    expect(await screen.findByText('Use um valor de 1 a 5')).toBeDefined();
+
+    await user.clear(auraCost);
+    await user.type(auraCost, '3');
+    expect(screen.queryByText('Use um valor de 1 a 5')).toBeNull();
+    expect(screen.queryByText(/Invalid input/)).toBeNull();
+  });
+
   it('clears "Conjurado por" with a notice when the chosen ability is removed', async () => {
     const user = setup();
     await user.click(

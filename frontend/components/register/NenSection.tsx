@@ -14,7 +14,7 @@ import { useRegisterForm } from './registerFormContext';
 const hintId = 'register-nen-hint';
 
 const roleLabelClassName =
-  'relative flex min-h-10 flex-1 cursor-pointer items-center justify-center text-note font-semibold has-checked:bg-ink has-checked:text-white has-disabled:cursor-not-allowed has-disabled:opacity-45 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-accent';
+  'relative flex min-h-10 flex-1 cursor-pointer items-center justify-center text-note font-semibold has-checked:bg-ink has-checked:text-white has-disabled:cursor-not-allowed has-disabled:opacity-45 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ink-subtle';
 
 export function NenSection() {
   const { values, setFieldValue } = useFormikContext<RegisterFormValues>();
