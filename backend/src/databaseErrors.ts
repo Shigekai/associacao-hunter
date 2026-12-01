@@ -3,7 +3,7 @@ import { HttpError } from './httpError.js';
 const uniqueViolations: Record<string, { field: string; message: string }> = {
   characters_first_name_last_name_key: {
     field: 'firstName',
-    message: 'Já existe um personagem com esse nome',
+    message: 'Já existe um hunter com esse nome',
   },
   abilities_name_key: {
     field: 'abilities',

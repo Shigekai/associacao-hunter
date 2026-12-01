@@ -121,10 +121,10 @@ const abilitySchema = z.object(
       .optional()
       .transform((value) => value ?? null),
     auraCost: z
-      .number({ error: 'Custo de aura deve ser entre 1 e 5' })
-      .int({ error: 'Custo de aura deve ser entre 1 e 5' })
-      .min(1, { error: 'Custo de aura deve ser entre 1 e 5' })
-      .max(5, { error: 'Custo de aura deve ser entre 1 e 5' })
+      .number({ error: 'Use um valor de 1 a 5' })
+      .int({ error: 'Use um valor de 1 a 5' })
+      .min(1, { error: 'Use um valor de 1 a 5' })
+      .max(5, { error: 'Use um valor de 1 a 5' })
       .nullable()
       .optional()
       .transform((value) => value ?? null),
@@ -246,7 +246,7 @@ export function validateCharacterRules(
       if (entry.affinityType === 'Principal') {
         principalCount += 1;
         if (principalCount > 1) {
-          setFieldError(fields, `nenCategories.${index}.affinityType`, 'Só é possível ter uma categoria Principal');
+          setFieldError(fields, `nenCategories.${index}.affinityType`, 'Só uma categoria pode ser Principal');
         }
       }
     });
@@ -277,7 +277,7 @@ export function validateCharacterRules(
       if (isPgId(entry.leftArcId) && leftStart === undefined) {
         setFieldError(fields, `affiliations.${index}.leftArcId`, 'Opção inválida');
       } else if (joinedStart !== undefined && leftStart !== undefined && leftStart < joinedStart) {
-        setFieldError(fields, `affiliations.${index}.leftArcId`, 'O arco de saída não pode ser anterior ao arco de entrada');
+        setFieldError(fields, `affiliations.${index}.leftArcId`, 'A saída não pode ser antes da entrada');
       }
     });
   }

@@ -17,7 +17,7 @@ const upload = multer({
 function mapMulterError(error: unknown): HttpError {
   if (error instanceof multer.MulterError) {
     if (error.code === 'LIMIT_FILE_SIZE') {
-      return new HttpError(400, 'Dados inválidos', { portrait: 'O retrato deve ter no máximo 2 MB' });
+      return new HttpError(400, 'Dados inválidos', { portrait: 'Use JPEG, PNG ou WebP até 2 MB' });
     }
     if (error.code === 'LIMIT_UNEXPECTED_FILE' || error.code === 'LIMIT_FILE_COUNT') {
       return new HttpError(400, 'Dados inválidos', { portrait: 'Envie apenas um retrato no campo portrait' });

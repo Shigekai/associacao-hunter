@@ -21,7 +21,7 @@ export const validateCreateCharacter: RequestHandler = async (request, response,
   if (request.file) {
     const mimeType = detectPortraitMimeType(request.file.buffer);
     if (!mimeType) {
-      fields.portrait = 'O retrato deve ser JPEG, PNG ou WebP';
+      fields.portrait = 'Use JPEG, PNG ou WebP até 2 MB';
     } else {
       portrait = { content: request.file.buffer, mimeType };
     }
