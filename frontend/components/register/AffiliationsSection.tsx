@@ -66,7 +66,7 @@ export function AffiliationsSection() {
                     label="Cargo"
                     required
                     maxLength={50}
-                    placeholder="Até 50"
+                    placeholder="Ex.: Hunter"
                   />
                   <ChoiceField
                     name={`affiliations.${index}.joinedArcId`}
