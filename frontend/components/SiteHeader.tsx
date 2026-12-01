@@ -1,4 +1,6 @@
+import { Suspense } from 'react';
 import { Emblem } from '@/components/Emblem';
+import { RegisterLink, RegisterLinkView } from '@/components/RegisterLink';
 
 export function SiteHeader() {
   return (
@@ -7,6 +9,9 @@ export function SiteHeader() {
       <span className="font-mono text-label font-semibold tracking-caps-lg uppercase desktop:text-data">
         Associação Hunter
       </span>
+      <Suspense fallback={<RegisterLinkView current={false} />}>
+        <RegisterLink />
+      </Suspense>
     </header>
   );
 }
