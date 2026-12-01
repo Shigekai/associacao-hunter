@@ -1,5 +1,12 @@
-import { pool } from '../database.js';
-import { hasPortraitSql, isLicensedHunterSql } from './characters.js';
+import { getDb } from '../database.js';
+import type {
+  AffiliationDoc,
+  ArcDoc,
+  CharacterDoc,
+  CharacterPortraitDoc,
+  LocationDoc,
+  NenCategoryDoc,
+} from '../seed.js';
 
 type CharacterDetails = {
   id: number;
@@ -69,189 +76,146 @@ export type CharacterSheet = {
   arcs: CharacterArc[];
 };
 
-async function findCharacter(characterId: number): Promise<CharacterDetails | undefined> {
-  const { rows } = await pool.query<CharacterDetails>(
-    `
-    SELECT
-      c.id,
-      c.first_name AS "firstName",
-      c.last_name AS "lastName",
-      ARRAY(
-        SELECT cn.nickname
-        FROM character_nicknames cn
-        WHERE cn.character_id = c.id
-        ORDER BY cn.nickname
-      ) AS nicknames,
-      c.birth_date AS "birthDate",
-      c.sex,
-      c.is_alive AS "isAlive",
-      birthplace.name AS birthplace,
-      ${isLicensedHunterSql} AS "isLicensedHunter",
-      ${hasPortraitSql} AS "hasPortrait"
-    FROM characters c
-    LEFT JOIN locations birthplace ON birthplace.id = c.birthplace_id
-    WHERE c.id = $1
-    `,
-    [characterId],
-  );
-  return rows[0];
-}
-
-async function findNenCategories(characterId: number) {
-  const { rows } = await pool.query<CharacterNenCategory>(
-    `
-    SELECT nc.name, cnc.affinity_type AS "affinityType"
-    FROM character_nen_categories cnc
-    JOIN nen_categories nc ON nc.id = cnc.category_id
-    WHERE cnc.character_id = $1
-    ORDER BY (cnc.affinity_type = 'Principal') DESC, nc.id
-    `,
-    [characterId],
-  );
-  return rows;
-}
-
-async function findEfficiency(characterId: number) {
-  const { rows } = await pool.query<CategoryEfficiency>(
-    `
-    WITH principal AS (
-      SELECT cnc.category_id
-      FROM character_nen_categories cnc
-      WHERE cnc.character_id = $1 AND cnc.affinity_type = 'Principal'
-      ORDER BY cnc.category_id
-      LIMIT 1
-    )
-    SELECT
-      nc.name AS category,
-      CASE
-        WHEN nc.id = principal.category_id THEN 100
-        ELSE na.efficiency_percent
-      END AS percent
-    FROM nen_categories nc
-    LEFT JOIN principal ON TRUE
-    LEFT JOIN nen_affinities na
-      ON na.source_category_id = principal.category_id AND na.target_category_id = nc.id
-    ORDER BY nc.id
-    `,
-    [characterId],
-  );
-  return rows;
-}
-
-async function findAbilities(characterId: number) {
-  const { rows } = await pool.query<CharacterAbility>(
-    `
-    SELECT
-      a.name,
-      a.description,
-      na.hatsu_type AS "hatsuType",
-      na.aura_cost AS "auraCost",
-      ARRAY(
-        SELECT nc.name
-        FROM nen_ability_categories nac
-        JOIN nen_categories nc ON nc.id = nac.category_id
-        WHERE nac.nen_ability_id = a.id
-        ORDER BY nc.id
-      ) AS categories,
-      COALESCE(
-        (
-          SELECT json_agg(
-            json_build_object('description', cond.description, 'type', cond.type)
-            ORDER BY cond.description
-          )
-          FROM nen_conditions cond
-          WHERE cond.nen_ability_id = a.id
-        ),
-        '[]'
-      ) AS conditions
-    FROM abilities a
-    LEFT JOIN nen_abilities na ON na.ability_id = a.id
-    WHERE a.owner_id = $1
-    ORDER BY a.name
-    `,
-    [characterId],
-  );
-  return rows;
-}
-
-async function findItems(characterId: number) {
-  const { rows } = await pool.query<CharacterItem>(
-    `
-    SELECT
-      i.name,
-      i.description,
-      i.is_nen AS "isNen",
-      conjuring_ability.name AS "conjuredBy",
-      ARRAY(
-        SELECT nc.name
-        FROM nen_ability_categories nac
-        JOIN nen_categories nc ON nc.id = nac.category_id
-        WHERE nac.nen_ability_id = i.conjured_by_id
-        ORDER BY nc.id
-      ) AS categories
-    FROM items i
-    LEFT JOIN abilities conjuring_ability ON conjuring_ability.id = i.conjured_by_id
-    WHERE i.owner_id = $1
-    ORDER BY i.name
-    `,
-    [characterId],
-  );
-  return rows;
-}
-
-async function findMemberships(characterId: number) {
-  const { rows } = await pool.query<Membership>(
-    `
-    SELECT
-      af.name,
-      af.type,
-      am.role,
-      joined_arc.name AS "joinedArc",
-      left_arc.name AS "leftArc",
-      am.left_arc_id IS NULL AS "isActive"
-    FROM affiliation_members am
-    JOIN affiliations af ON af.id = am.affiliation_id
-    JOIN arcs joined_arc ON joined_arc.id = am.joined_arc_id
-    LEFT JOIN arcs left_arc ON left_arc.id = am.left_arc_id
-    WHERE am.character_id = $1
-    ORDER BY joined_arc.start_chapter, af.name
-    `,
-    [characterId],
-  );
-  return rows;
-}
-
-async function findArcs(characterId: number) {
-  const { rows } = await pool.query<CharacterArc>(
-    `
-    SELECT numbered.number, numbered.name, numbered.start_chapter AS "startChapter", numbered.end_chapter AS "endChapter"
-    -- Numbered before the join: in the same query the WHERE would number only this character's arcs.
-    -- ROW_NUMBER is bigint, which pg returns as text.
-    FROM (
-      SELECT id, name, start_chapter, end_chapter, ROW_NUMBER() OVER (ORDER BY start_chapter, id)::int AS number
-      FROM arcs
-    ) numbered
-    JOIN character_arcs ca ON ca.arc_id = numbered.id
-    WHERE ca.character_id = $1
-    ORDER BY numbered.number
-    `,
-    [characterId],
-  );
-  return rows;
-}
+const ptBrCollator = new Intl.Collator('pt-BR');
 
 export async function findCharacterSheet(characterId: number): Promise<CharacterSheet | null> {
-  const [character, categories, efficiency, abilities, items, affiliations, arcs] = await Promise.all([
-    findCharacter(characterId),
-    findNenCategories(characterId),
-    findEfficiency(characterId),
-    findAbilities(characterId),
-    findItems(characterId),
-    findMemberships(characterId),
-    findArcs(characterId),
+  const db = await getDb();
+  const [doc, portraitDoc, locations, nenCategories, affiliations, arcs] = await Promise.all([
+    db.collection<CharacterDoc>('characters').findOne({ _id: characterId }),
+    db
+      .collection<CharacterPortraitDoc>('character_portraits')
+      .findOne({ _id: characterId }, { projection: { _id: 1 } }),
+    db.collection<LocationDoc>('locations').find().toArray(),
+    db.collection<NenCategoryDoc>('nen_categories').find().sort({ _id: 1 }).toArray(),
+    db.collection<AffiliationDoc>('affiliations').find().toArray(),
+    db.collection<ArcDoc>('arcs').find().sort({ startChapter: 1, _id: 1 }).toArray(),
   ]);
-  if (!character) {
+
+  if (!doc) {
     return null;
   }
-  return { character, nen: { categories, efficiency }, abilities, items, affiliations, arcs };
+
+  const locationMap = new Map(locations.map((l) => [l._id, l.name]));
+  const categoryMap = new Map(nenCategories.map((c) => [c._id, c]));
+  const affiliationMap = new Map(affiliations.map((a) => [a._id, a]));
+  const arcMap = new Map(arcs.map((a) => [a._id, a]));
+
+  const isLicensedHunter = doc.affiliations.some(
+    (m) => affiliationMap.get(m.affiliationId)?.name === 'Associação Hunter' && m.leftArcId === null,
+  );
+
+  const character: CharacterDetails = {
+    id: doc._id,
+    firstName: doc.firstName,
+    lastName: doc.lastName,
+    nicknames: [...doc.nicknames].sort(ptBrCollator.compare),
+    birthDate: doc.birthDate,
+    sex: doc.sex,
+    isAlive: doc.isAlive,
+    birthplace: doc.birthplaceId !== null ? (locationMap.get(doc.birthplaceId) ?? null) : null,
+    isLicensedHunter,
+    hasPortrait: portraitDoc !== null,
+  };
+
+  const sortedCategories = [...doc.nenCategories].sort((a, b) => {
+    const aPrincipal = a.affinityType === 'Principal' ? 1 : 0;
+    const bPrincipal = b.affinityType === 'Principal' ? 1 : 0;
+    if (aPrincipal !== bPrincipal) {
+      return bPrincipal - aPrincipal;
+    }
+    return a.categoryId - b.categoryId;
+  });
+
+  const categories: CharacterNenCategory[] = sortedCategories.map((c) => ({
+    name: categoryMap.get(c.categoryId)?.name ?? '',
+    affinityType: c.affinityType,
+  }));
+
+  const principalEntry = sortedCategories.find((c) => c.affinityType === 'Principal');
+  const principalDoc = principalEntry ? categoryMap.get(principalEntry.categoryId) : undefined;
+  const affinityByTarget = new Map(
+    principalDoc?.affinities.map((a) => [a.targetCategoryId, a.efficiencyPercent]) ?? [],
+  );
+
+  const efficiency: CategoryEfficiency[] = nenCategories.map((nc) => ({
+    category: nc.name,
+    percent: principalDoc
+      ? nc._id === principalDoc._id
+        ? 100
+        : (affinityByTarget.get(nc._id) ?? null)
+      : null,
+  }));
+
+  const abilityByName = new Map(doc.abilities.map((a) => [a.name, a]));
+
+  const abilities: CharacterAbility[] = [...doc.abilities]
+    .sort((a, b) => ptBrCollator.compare(a.name, b.name))
+    .map((a) => ({
+      name: a.name,
+      description: a.description,
+      hatsuType: a.isNen ? a.hatsuType : null,
+      auraCost: a.isNen ? a.auraCost : null,
+      categories: a.isNen
+        ? [...a.categoryIds].sort((x, y) => x - y).map((id) => categoryMap.get(id)?.name ?? '')
+        : [],
+      conditions: a.isNen
+        ? [...a.conditions].sort((x, y) => ptBrCollator.compare(x.description, y.description))
+        : [],
+    }));
+
+  const items: CharacterItem[] = [...doc.items]
+    .sort((a, b) => ptBrCollator.compare(a.name, b.name))
+    .map((item) => {
+      const conjuringAbility = item.conjuredBy ? abilityByName.get(item.conjuredBy) : undefined;
+      return {
+        name: item.name,
+        description: item.description,
+        isNen: item.isNen,
+        conjuredBy: item.conjuredBy,
+        categories: conjuringAbility
+          ? [...conjuringAbility.categoryIds]
+              .sort((x, y) => x - y)
+              .map((id) => categoryMap.get(id)?.name ?? '')
+          : [],
+      };
+    });
+
+  const sortedAffiliations: Membership[] = [...doc.affiliations]
+    .map((m) => {
+      const af = affiliationMap.get(m.affiliationId);
+      const joined = arcMap.get(m.joinedArcId);
+      const left = m.leftArcId !== null ? arcMap.get(m.leftArcId) : undefined;
+      return {
+        name: af?.name ?? '',
+        type: af?.type ?? '',
+        role: m.role,
+        joinedArc: joined?.name ?? '',
+        leftArc: left?.name ?? null,
+        isActive: m.leftArcId === null,
+        _joinedStart: joined?.startChapter ?? 0,
+      };
+    })
+    .sort((a, b) => a._joinedStart - b._joinedStart || ptBrCollator.compare(a.name, b.name))
+    .map(({ _joinedStart: _, ...rest }) => rest);
+
+  const characterArcSet = new Set(doc.arcIds);
+  const characterArcs: CharacterArc[] = arcs
+    .map((arc, index) => ({
+      id: arc._id,
+      number: index + 1,
+      name: arc.name,
+      startChapter: arc.startChapter,
+      endChapter: arc.endChapter,
+    }))
+    .filter((arc) => characterArcSet.has(arc.id))
+    .map(({ id: _, ...rest }) => rest);
+
+  return {
+    character,
+    nen: { categories, efficiency },
+    abilities,
+    items,
+    affiliations: sortedAffiliations,
+    arcs: characterArcs,
+  };
 }

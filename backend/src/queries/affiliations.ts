@@ -1,4 +1,5 @@
-import { pool } from '../database.js';
+import { getDb } from '../database.js';
+import type { AffiliationDoc } from '../seed.js';
 
 export type Affiliation = {
   id: number;
@@ -6,11 +7,13 @@ export type Affiliation = {
   type: string;
 };
 
-export async function findAffiliations() {
-  const { rows } = await pool.query<Affiliation>(`
-    SELECT id, name, type
-    FROM affiliations
-    ORDER BY name
-  `);
-  return rows;
+const ptBrCollator = new Intl.Collator('pt-BR');
+
+export async function findAffiliations(): Promise<Affiliation[]> {
+  const db = await getDb();
+  const rows = (await db
+    .collection<AffiliationDoc>('affiliations')
+    .find({}, { projection: { _id: 0, id: '$_id', name: 1, type: 1 } })
+    .toArray()) as unknown as Affiliation[];
+  return rows.sort((a, b) => ptBrCollator.compare(a.name, b.name));
 }

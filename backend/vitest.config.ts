@@ -8,11 +8,13 @@ if (!testDatabaseUrl) {
 
 export default defineConfig({
   test: {
+    fileParallelism: false,
     globalSetup: './test/globalSetup.ts',
     setupFiles: ['./test/setup.ts'],
     // config.ts reads DATABASE_URL, and dotenv never overrides a variable that is already set.
     env: {
       DATABASE_URL: testDatabaseUrl,
+      FRONTEND_URL: 'http://localhost:3000',
       ADMIN_TOKEN: '0123456789abcdef'.repeat(4),
     },
     unstubEnvs: true,

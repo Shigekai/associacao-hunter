@@ -1,5 +1,6 @@
-import { pool } from '../database.js';
+import { getDb } from '../database.js';
 
 export async function pingDatabase() {
-  await pool.query('SELECT 1');
+  const db = await getDb();
+  await db.command({ ping: 1 });
 }

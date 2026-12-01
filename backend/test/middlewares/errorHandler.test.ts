@@ -27,8 +27,8 @@ describe('errorHandler', () => {
     expect(response.body).toEqual({ error: 'Parâmetro inválido' });
   });
 
-  it('translates a PostgreSQL 23505 on character name to 409', async () => {
-    const response = await request(testApp).get('/pg-unique-character');
+  it('translates a MongoDB 11000 on character name to 409', async () => {
+    const response = await request(testApp).get('/mongo-unique-character');
 
     expect(response.status).toBe(409);
     expect(response.body).toEqual({
@@ -37,8 +37,8 @@ describe('errorHandler', () => {
     });
   });
 
-  it('translates a PostgreSQL 23505 on ability name to 409', async () => {
-    const response = await request(testApp).get('/pg-unique-ability');
+  it('translates a MongoDB 11000 on ability name to 409', async () => {
+    const response = await request(testApp).get('/mongo-unique-ability');
 
     expect(response.status).toBe(409);
     expect(response.body).toEqual({
@@ -47,26 +47,10 @@ describe('errorHandler', () => {
     });
   });
 
-  it('translates PostgreSQL 23503 foreign key errors to 400 with Opção inválida', async () => {
-    const birthplace = await request(testApp).get('/pg-fk-birthplace');
-    const affiliation = await request(testApp).get('/pg-fk-affiliation');
-
-    expect(birthplace.status).toBe(400);
-    expect(birthplace.body).toEqual({
-      error: 'Dados inválidos',
-      fields: { birthplaceId: 'Opção inválida' },
-    });
-    expect(affiliation.status).toBe(400);
-    expect(affiliation.body).toEqual({
-      error: 'Dados inválidos',
-      fields: { affiliations: 'Opção inválida' },
-    });
-  });
-
-  it('hides unmapped PostgreSQL constraints behind a generic 500', async () => {
+  it('hides unmapped MongoDB constraints behind a generic 500', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    const response = await request(testApp).get('/pg-unmapped');
+    const response = await request(testApp).get('/mongo-unmapped');
 
     expect(response.status).toBe(500);
     expect(response.body).toEqual({ error: 'Erro interno do servidor' });
