@@ -2,6 +2,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { app } from '../src/app.js';
 import type { CharacterSummary } from '../src/queries/characters.js';
+import { inRolledBackTransaction } from './mocks/database.js';
 import { affiliationIds, arcIds, categoryIds, characters } from './mocks/seed.js';
 
 const allFirstNames = characters.map(({ firstName }) => firstName);
@@ -111,6 +112,14 @@ describe('GET /characters', () => {
 
   it('keeps a character with no known birthplace', async () => {
     expect((await findListed('Leorio')).birthplace).toBeNull();
+  });
+
+  it('marks a character without a portrait', async () => {
+    await inRolledBackTransaction(async (client) => {
+      await client.query(`INSERT INTO characters (first_name) VALUES ('Teste')`);
+
+      expect((await findListed('Teste')).hasPortrait).toBe(false);
+    });
   });
 
   it.each(['name=a&name=b', 'name=%00'])('rejects the name in ?%s', async (query) => {

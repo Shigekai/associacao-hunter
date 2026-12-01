@@ -61,12 +61,17 @@ export function SheetDialog({ close, children }: SheetDialogProps) {
         dialog.close();
       }
     };
-    dialog.addEventListener('close', navigate);
+    const closed = () => {
+      if (!dialog.open) {
+        navigate();
+      }
+    };
+    dialog.addEventListener('close', closed);
     dialog.addEventListener('pointerdown', press);
     dialog.addEventListener('pointerup', release);
     dialog.addEventListener('click', dismiss);
     return () => {
-      dialog.removeEventListener('close', navigate);
+      dialog.removeEventListener('close', closed);
       dialog.removeEventListener('pointerdown', press);
       dialog.removeEventListener('pointerup', release);
       dialog.removeEventListener('click', dismiss);

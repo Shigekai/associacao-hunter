@@ -1,5 +1,5 @@
 import { pool } from '../database.js';
-import { isLicensedHunterSql } from './characters.js';
+import { hasPortraitSql, isLicensedHunterSql } from './characters.js';
 
 type CharacterDetails = {
   id: number;
@@ -11,6 +11,7 @@ type CharacterDetails = {
   isAlive: boolean;
   birthplace: string | null;
   isLicensedHunter: boolean;
+  hasPortrait: boolean;
 };
 
 type CharacterNenCategory = {
@@ -85,7 +86,8 @@ async function findCharacter(characterId: number): Promise<CharacterDetails | un
       c.sex,
       c.is_alive AS "isAlive",
       birthplace.name AS birthplace,
-      ${isLicensedHunterSql} AS "isLicensedHunter"
+      ${isLicensedHunterSql} AS "isLicensedHunter",
+      ${hasPortraitSql} AS "hasPortrait"
     FROM characters c
     LEFT JOIN locations birthplace ON birthplace.id = c.birthplace_id
     WHERE c.id = $1

@@ -23,6 +23,18 @@ export type Affiliation = {
   type: string;
 };
 
+export type Location = {
+  id: number;
+  name: string;
+};
+
+export type FieldErrors = Record<string, string>;
+
+export type CreateCharacterResponse =
+  | { status: 'created'; id: number }
+  | { status: 'invalid'; fields: FieldErrors }
+  | { status: 'unauthorized' };
+
 export type CharacterSummary = {
   id: number;
   firstName: string;
@@ -34,6 +46,7 @@ export type CharacterSummary = {
   affiliations: string[];
   hatsus: string[];
   isLicensedHunter: boolean;
+  hasPortrait: boolean;
 };
 
 export type CharacterSheet = {
@@ -47,6 +60,7 @@ export type CharacterSheet = {
     isAlive: boolean;
     birthplace: string | null;
     isLicensedHunter: boolean;
+    hasPortrait: boolean;
   };
   nen: {
     categories: { name: string; affinityType: string }[];
@@ -104,9 +118,10 @@ export async function isApiReady() {
   }
 }
 
-async function apiFetch(path: string) {
+async function apiFetch(path: string, init?: RequestInit) {
   await connection();
   return fetch(apiUrl(path), {
+    ...init,
     signal: AbortSignal.timeout(requestTimeoutMs),
   });
 }
@@ -134,6 +149,10 @@ export function getAffiliations() {
   return getJson<Affiliation[]>('/affiliations');
 }
 
+export function getLocations() {
+  return getJson<Location[]>('/locations');
+}
+
 export async function searchCharacters(
   filters: SearchFilters,
 ): Promise<CharacterSummary[] | null> {
@@ -155,3 +174,43 @@ export const getCharacterSheet = cache(
     return readJson<CharacterSheet>(response, path);
   },
 );
+
+export function getPortrait(hunterId: string) {
+  return apiFetch(`/characters/${encodeURIComponent(hunterId)}/portrait`);
+}
+
+export async function checkToken(token: string) {
+  const response = await apiFetch('/auth', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (response.status === 204) {
+    return true;
+  }
+  if (response.status === 401) {
+    return false;
+  }
+  throw new Error(`API request failed: ${response.status} /auth`);
+}
+
+export async function createCharacter(
+  token: string,
+  body: FormData,
+): Promise<CreateCharacterResponse> {
+  const response = await apiFetch('/characters', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body,
+  });
+  if (response.status === 201) {
+    const { id } = (await response.json()) as { id: number };
+    return { status: 'created', id };
+  }
+  if (response.status === 400 || response.status === 409) {
+    const { fields } = (await response.json()) as { fields?: FieldErrors };
+    return { status: 'invalid', fields: fields ?? {} };
+  }
+  if (response.status === 401) {
+    return { status: 'unauthorized' };
+  }
+  throw new Error(`API request failed: ${response.status} /characters`);
+}

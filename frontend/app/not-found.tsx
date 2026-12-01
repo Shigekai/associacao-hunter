@@ -2,7 +2,7 @@ import { Search } from 'lucide-react';
 import type { Metadata } from 'next';
 import { ButtonLink } from '@/components/Button';
 import { Emblem } from '@/components/Emblem';
-import { ResultsHeading } from '@/components/results/ResultsHeading';
+import { PageHeading } from '@/components/PageHeading';
 import { SiteHeader } from '@/components/SiteHeader';
 
 export const metadata: Metadata = {
@@ -14,7 +14,7 @@ export default function NotFound() {
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
       <main className="page-container flex flex-1 flex-col gap-5 pt-2 pb-8 desktop:gap-7 desktop:pb-12">
-        <ResultsHeading />
+        <PageHeading title="Resultados" />
         <section
           aria-labelledby="not-found-title"
           className="flex flex-1 flex-col items-center justify-center gap-5.5 pb-10 text-center desktop:gap-6 desktop:pb-6"

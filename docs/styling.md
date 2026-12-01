@@ -4,6 +4,7 @@
 - **Tailwind utilities by default.** Tokens live in `frontend/app/theme.css` (`@theme`). Tailwind's default palette and breakpoints are removed: only project colors (`bg-ink`, `text-accent`, `border-line`…) exist. Other default scales (text, shadow, spacing…) remain next to the project tokens; prefer the project ones.
 - **One breakpoint:** `desktop:` (≥ 1024 px). Write mobile first.
 - **Form controls use 16 px text on mobile** (`text-base`): iOS zooms in on a focused control with smaller text.
+- **Focus ring: gray.** 2 px `ink-subtle` (global `:focus-visible`), `on-ink-muted` over `ink`. Red (`accent`) means an error, so a red ring on a focused field reads as one. Deviates from the prototype's red focus (user's call).
 - **`clsx` for conditional classes.** Prettier sorts the classes inside `clsx(...)` too (`tailwindFunctions`).
 - **CSS Modules are valid for keyframe animations** (multi-step `@keyframes`, staggered delays, `prefers-reduced-motion`). Tailwind keeps layout, color and type; the module keeps only the animation. Read tokens with `var(--color-*)`, never hex. Example: `frontend/components/LoadingIndicator.module.css`.
   - Module rules are unlayered, so they beat any Tailwind utility on the same element: keep sizes and radii in Tailwind.

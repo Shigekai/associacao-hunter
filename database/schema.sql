@@ -41,6 +41,12 @@ CREATE TABLE character_nicknames (
     PRIMARY KEY (character_id, nickname)
 );
 
+CREATE TABLE character_portraits (
+    character_id INT PRIMARY KEY REFERENCES characters (id) ON DELETE CASCADE,
+    content      BYTEA NOT NULL,
+    mime_type    VARCHAR(20) NOT NULL CHECK (mime_type IN ('image/jpeg', 'image/png', 'image/webp'))
+);
+
 CREATE TABLE arcs (
     id            SERIAL PRIMARY KEY,
     name          VARCHAR(100) NOT NULL UNIQUE,

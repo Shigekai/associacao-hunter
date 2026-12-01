@@ -2,6 +2,7 @@ import type {
   Affiliation,
   Arc,
   CharacterSummary,
+  Location,
   NenCategory,
 } from '@/lib/api';
 import type { NameSuggestions } from '@/app/api/hunters/suggestions/route';
@@ -14,6 +15,11 @@ export const arcs: Arc[] = [
 export const nenCategories: NenCategory[] = [
   { id: 1, name: 'Intensificação' },
   { id: 2, name: 'Transmutação' },
+];
+
+export const locations: Location[] = [
+  { id: 2, name: 'Ilha da Baleia' },
+  { id: 5, name: 'Yorknew' },
 ];
 
 export const affiliations: Affiliation[] = [
@@ -38,6 +44,7 @@ export function character(
     affiliations: [],
     hatsus: [],
     isLicensedHunter: false,
+    hasPortrait: false,
     ...overrides,
   };
 }

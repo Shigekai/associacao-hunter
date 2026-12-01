@@ -1,17 +1,38 @@
 # Database
 
-Hunter × Hunter Nen system, designed in BD1 and translated to English: same 19 tables; 66 constraints (10 CHECK, 29 FK, 19 PK, 8 UNIQUE) after the changes below.
+Hunter × Hunter Nen system, designed in BD1 and translated to English: BD1's 19 tables and 66 constraints (10 CHECK, 29 FK, 19 PK, 8 UNIQUE) after the changes below, plus `character_portraits` for registration (see Portraits): 20 tables, 69 constraints (11 CHECK, 30 FK, 20 PK, 8 UNIQUE).
 
 Two deliberate changes from BD1:
 
 - Affiliation membership is marked by arc, not by date. Arcs are the story's only timeline, so filtering by affiliation and arc together needs membership in arc terms.
 - `characters.birthplace_id` is optional: the story never says where Leorio, Hisoka or Netero were born.
 
-- Files: `database/schema.sql`, `database/seed.sql`. Requires PostgreSQL ≥ 15 (`UNIQUE NULLS NOT DISTINCT`).
-- Local setup: `createdb associacao_hunter && psql -v ON_ERROR_STOP=1 -d associacao_hunter -f database/schema.sql -f database/seed.sql`.
+- Files: `database/schema.sql`, `database/seed.sql`, `database/portraits.sql`. Requires PostgreSQL ≥ 15 (`UNIQUE NULLS NOT DISTINCT`).
+- Local setup: `createdb associacao_hunter && psql -v ON_ERROR_STOP=1 -d associacao_hunter -f database/schema.sql -f database/seed.sql -f database/portraits.sql`.
 - Derived attributes are computed in queries, not stored: affiliation member count, arc chapter count, membership status (`left_arc_id IS NULL` = active).
 - Member during arc X: `joined_arc.start_chapter <= X.start_chapter` and (`left_arc_id IS NULL` or `left_arc.start_chapter >= X.start_chapter`). Inclusive: leaving during an arc still counts as member in it.
 - Joined arc ≤ left arc is not a CHECK (it needs `arcs`); the data keeps it.
+
+## Portraits
+
+`character_portraits` is not in BD1: one image per character (`BYTEA`; JPEG, PNG or WebP by CHECK), in its own table so searches don't read the bytes. No BD1 table references it, so dropping it leaves BD1 intact, and its CHECK stays outside BD1's count, which the closed value lists below protect.
+
+- `database/portraits.sql` is generated: `node database/generatePortraits.ts` reads the characters listed in the script from `frontend/public/characters/`. Rerun it after changing an image; hand edits are overwritten.
+- Each statement uses `ON CONFLICT (character_id) DO UPDATE`: reapplying `portraits.sql` refreshes the 9 seeded portraits and preserves uploaded ones.
+
+## Removing a registered character
+
+`abilities.owner_id`, `items.owner_id` and `items.conjured_by_id` keep BD1's default `NO ACTION`, so `DELETE FROM characters` fails if the character owns any item or ability. Remove a registered character in dependency order (all remaining child rows cascade):
+
+```sql
+BEGIN;
+DELETE FROM items WHERE owner_id = :id;
+DELETE FROM abilities WHERE owner_id = :id;
+DELETE FROM characters WHERE id = :id;
+COMMIT;
+```
+
+Seeded characters referenced by `fights` also require deleting those `fights` rows first.
 
 ## Relationships
 
@@ -21,6 +42,7 @@ erDiagram
     affiliations ||--o{ affiliation_locations : ""
     locations ||--o{ affiliation_locations : ""
     characters ||--o{ character_nicknames : ""
+    characters ||--o| character_portraits : ""
     characters ||--o{ affiliation_members : ""
     affiliations ||--o{ affiliation_members : ""
     arcs ||--o{ affiliation_members : "joined / left"
@@ -68,6 +90,7 @@ Primary keys became `id`; foreign keys `<entity>_id`. Columns not listed keep th
 | HabilidadeNen_Categoria | nen_ability_categories | id_habilidade → nen_ability_id, id_categoria → category_id |
 | Personagem_CategoriaNen | character_nen_categories | id_categoria → category_id, tipoAfinidade → affinity_type |
 | Afinidade_Nen | nen_affinities | id_categoria_origem → source_category_id, id_categoria_destino → target_category_id, percentual → efficiency_percent |
+| — | character_portraits | New, see Portraits |
 | Combate | fights | id_personagem_a → fighter_a_id, id_personagem_b → fighter_b_id, id_vencedor → winner_id, id_local → location_id, data → fought_on, duracao → duration_minutes |
 
 ## Seed
