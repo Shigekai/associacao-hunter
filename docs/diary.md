@@ -57,3 +57,28 @@ Once `POST /characters` writes to the database, two earlier shortcuts stop worki
 - Registration has no delete endpoint, so removing a bad entry happens by SQL. `DELETE FROM characters` fails whenever the character owns items or abilities because BD1's foreign keys (`abilities.owner_id`, `items.owner_id`, `items.conjured_by_id`) deliberately use `NO ACTION` instead of `ON DELETE CASCADE` to protect independent entities from silent deletion. Options: alter the BD1 schema to add cascades, or delete in dependency order.
 
 Decision: `database/generatePortraits.ts` now emits `INSERT ... ON CONFLICT (character_id) DO UPDATE`, so reapplying `portraits.sql` refreshes only the 9 seeded portraits and leaves uploads intact. The BD1 schema stays untouched, and `docs/database.md` documents the manual deletion order (`items` → `abilities` → `characters`, with everything else cascading).
+
+## Validation from the form to the database
+
+With the registration screen, the rule "a valid character" ended up checked in six layers, each with a different job:
+
+1. Native HTML attributes (`maxlength`, `type="number"`, `required`, `accept`): limits while typing, the right keyboard, hints for screen readers.
+2. Formik + zod in the browser: feedback. A field shows its error when the user leaves it, and a submit attempt lists every error at once. It is not security: anyone can bypass it.
+3. The Server Action: no validation. It forwards only the expected fields and adds the token from the cookie.
+4. The backend's Bearer middleware: security.
+5. The backend's zod schema and the rules that need the database: the source of truth, answering everything at once (`400` for format, then `409` for names already taken).
+6. PostgreSQL constraints: the last line, their errors translated to the field (`23505` → `409`, `23503` → "Opção inválida").
+
+The working split: the browser prevents every error it can detect with what the page already has, including cross-field rules (one Principal, left arc not before joined arc), but never asks the database; the server checks it all again and returns all errors in one answer. The cost is the same rule written twice (the two-schema decision above). Given the scope (two packages deployed separately, one developer), that repetition is a conscious trade-off, and the lesson: duplicating rules is cheap while they are few and tested on both sides, and a shared package only pays off once they start to drift. The messages also had to match, so the same rule reads the same whichever layer catches it: the prototype's text became the source, and five backend messages changed to it.
+
+## Turning off the browser's own validation
+
+Native form validation stops at the first invalid field, shows a browser bubble that can't take the prototype's style, and can't list every error at once. The form keeps the native attributes (they still limit typing and inform assistive technology) but sets `noValidate`, and rebuilds what the browser did: `aria-invalid` and `aria-describedby` on each field, a message under it, an error summary with a link per field that takes focus on submit, and the timing (after leaving the field, or after a submit attempt).
+
+## Driving a Server Action from a form library
+
+Two surprises came from calling the registration Server Action from Formik's `onSubmit` instead of a `<form action>`:
+
+- A Server Action that redirects rejects its promise on the client with a redirect error (Next's `server-action-reducer`), which Next's redirect boundary is meant to catch. Formik catches and swallows any rejection from `onSubmit`, so the success path would look like a failure. Decision: run the action inside `startTransition`, call `unstable_rethrow` first in the `catch`, and drive the "sending" state from the transition's `isPending`.
+- Formik validates each helper call with the values of the last render. Two calls in one event (set the value, then mark the field touched; uncheck "É de Nen", then release the items it conjured) validate stale values, and the later result overwrites the right one: the portrait error never appeared. Decision: one update per user action (`setValues`, or one `setFieldValue` on the whole entry).
+

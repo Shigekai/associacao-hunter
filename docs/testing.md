@@ -30,4 +30,8 @@
 | `next/image` load or error | `fireEvent.load` / `fireEvent.error` on the `<img>`. `onLoad` runs after a promise inside `next/image`, so `waitFor` its effect |
 | `React.cache` | No-op outside the `react-server` build condition; verify deduplication end-to-end against the backend |
 | `<search>` landmark | Testing Library's `aria-query` doesn't map it to the `search` role yet: reach the form through its submit button |
+| File upload checked by signature | `new File([new Uint8Array(signatureBytes)], name, { type })`. user-event's `upload` drops files outside `accept`, so give an accepted `type` even to a disguised file |
+| `URL.createObjectURL` (upload preview) | jsdom lacks it: `vi.stubGlobal('URL', { ...URL, createObjectURL, revokeObjectURL })` |
+| Server Action called from a client handler (not `useActionState`) | `vi.mock` the actions module and resolve each call with a result. Hold the pending state with a deferred promise and settle it before the test ends: an async transition that never settles stays entangled with later ones, and `isPending` never turns false in the next tests |
+| `<fieldset disabled>` | Assert the fieldset's `disabled`: a descendant's `disabled` property reflects only its own attribute |
 | Native behavior jsdom lacks (`inert`, form restore) | Check it in a real browser (Playwright, Chrome and WebKit) |
